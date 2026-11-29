@@ -915,6 +915,8 @@ remove_dir() {
 
 # Nettoie GAME / DLC / MODS d'un profil orphelin, puis supprime le profil.
 # Retourne 0 si tout est nettoyé, 1 si anomalie (le profil est alors conservé).
+# Supprime uniquement le profil .quiver orphelin.
+# Le contenu GAME / DLC / MODS est conserve.
 cleanup_orphan() {
     co_profile="$1"
     co_name=${co_profile##*/}
@@ -922,102 +924,30 @@ cleanup_orphan() {
     echo "[NETTOYAGE] $co_name"
 
     if [ ! -r "$co_profile" ]; then
-        echo "[ANOMALIE] Profil illisible, conservé : $co_name"
+        echo "[ANOMALIE] Profil illisible, conserve : $co_name"
         return 1
     fi
     if [ -L "$co_profile" ] || [ ! -f "$co_profile" ]; then
-        echo "[ANOMALIE] Profil non régulier ou lien symbolique, conservé : $co_name"
+        echo "[ANOMALIE] Profil non regulier ou lien symbolique, conserve : $co_name"
         return 1
     fi
 
     co_profile_real=$(realpath "$co_profile" 2>/dev/null)
     co_rom_real=$(realpath "$ROM_DIR" 2>/dev/null)
     if [ -z "$co_profile_real" ] || [ "$co_rom_real" != "${co_profile_real%/*}" ]; then
-        echo "[ANOMALIE] Profil hors du dossier ROM, conservé : $co_name"
+        echo "[ANOMALIE] Profil hors du dossier ROM, conserve : $co_name"
         return 1
     fi
 
-    co_game=$(get_ini_value "$co_profile" "Roms" "game_directory")
-    co_dlc=$(get_ini_value "$co_profile" "Roms" "dlc_directory")
-    co_mods=$(get_ini_value "$co_profile" "Roms" "mods_directory")
-
-    if [ -z "$co_game" ] && [ -z "$co_dlc" ] && [ -z "$co_mods" ]; then
-        echo "[ANOMALIE] Aucun chemin [Roms] renseigné, profil conservé : $co_name"
-        return 1
-    fi
-
-    # 1) Valider les trois chemins AVANT toute suppression
-    check_one "GAME" "$GAME_ROOT" "$GAME_ROOT_REAL" "$co_game" || {
-        echo "[ANOMALIE] Profil conservé : $co_name"
-        return 1
-    }
-    co_r_game="$CHK_REAL"
-
-    check_one "DLC" "$DLC_ROOT" "$DLC_ROOT_REAL" "$co_dlc" || {
-        echo "[ANOMALIE] Profil conservé : $co_name"
-        return 1
-    }
-    co_r_dlc="$CHK_REAL"
-
-    check_one "MODS" "$MODS_ROOT" "$MODS_ROOT_REAL" "$co_mods" || {
-        echo "[ANOMALIE] Profil conservé : $co_name"
-        return 1
-    }
-    co_r_mods="$CHK_REAL"
-
-    # 2) Les trois chemins ne doivent être ni identiques ni imbriqués
-    if paths_overlap "$co_r_game" "$co_r_dlc" \
-        || paths_overlap "$co_r_game" "$co_r_mods" \
-        || paths_overlap "$co_r_dlc" "$co_r_mods"; then
-        echo "[ANOMALIE] Chemins GAME/DLC/MODS identiques ou imbriqués, profil conservé : $co_name"
-        return 1
-    fi
-
-    # 3) Aucun autre profil valide ne doit utiliser ces chemins
-    for co_r in "$co_r_game" "$co_r_dlc" "$co_r_mods"; do
-        [ -n "$co_r" ] || continue
-        if is_shared "$co_r" "$co_name"; then
-            echo "[ANOMALIE] Chemin partagé, profil conservé : $co_name"
-            return 1
-        fi
-    done
-
-    # Reconfirmer que le launcher est toujours absent avant de nettoyer les ROMs.
+    # Reconfirmer que le launcher est toujours absent avant de supprimer le profil.
     co_folder=$(get_ini_value "$co_profile" "Game" "Folder")
     if ! valid_folder "$co_folder" || [ -d "$APPS_DIR/$co_folder" ]; then
         echo "[INFO] Application present or folder invalid; cleanup cancelled: $co_name"
         return 1
     fi
 
-    # 4) Suppression des dossiers
-    co_fail=0
-    for co_r in "$co_r_game" "$co_r_dlc" "$co_r_mods"; do
-        [ -n "$co_r" ] || continue
-        case "$co_r" in
-            "$GAME_ROOT_REAL"/*)
-                remove_dir "GAME" "$GAME_ROOT" "$GAME_ROOT_REAL" "$co_r" || co_fail=1
-                ;;
-            "$DLC_ROOT_REAL"/*)
-                remove_dir "DLC" "$DLC_ROOT" "$DLC_ROOT_REAL" "$co_r" || co_fail=1
-                ;;
-            "$MODS_ROOT_REAL"/*)
-                remove_dir "MODS" "$MODS_ROOT" "$MODS_ROOT_REAL" "$co_r" || co_fail=1
-                ;;
-            *)
-                echo "[ANOMALIE] Chemin sans racine reconnue, profil conservé : $co_name"
-                return 1
-                ;;
-        esac
-    done
-
-    if [ "$co_fail" -ne 0 ]; then
-        echo "[ERREUR] Nettoyage incomplet, profil conservé : $co_name"
-        return 1
-    fi
-
-    # 5) Suppression du profil uniquement si tout a réussi
     if [ "$DRY_RUN" = "1" ]; then
-        echo "[DRY-RUN] Profil qui serait supprimé : $co_name"
+        echo "[DRY-RUN] Profil qui serait supprime : $co_name"
         return 0
     fi
 
@@ -1027,20 +957,18 @@ cleanup_orphan() {
     fi
     if [ -L "$co_profile" ] || [ ! -f "$co_profile" ] \
         || [ "$(realpath "$co_profile" 2>/dev/null)" != "$co_profile_real" ]; then
-        echo "[ANOMALIE] Profil modifié pendant le nettoyage, conservé : $co_name"
+        echo "[ANOMALIE] Profil modifie pendant le nettoyage, conserve : $co_name"
         return 1
     fi
 
-    if rm -f "$co_profile"; then
-        echo "[OK] Profil obsolète supprimé : $co_name"
+    if rm -f -- "$co_profile"; then
+        echo "[OK] Profil obsolete supprime : $co_name"
         return 0
     fi
 
     echo "[ERREUR] Impossible de supprimer : $co_profile"
     return 1
 }
-
-# ------------------------------------------------------------------
 # Chemins résolus (calculés une fois)
 # ------------------------------------------------------------------
 
