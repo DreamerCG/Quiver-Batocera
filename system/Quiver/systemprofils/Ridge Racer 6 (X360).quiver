@@ -5,7 +5,7 @@ Folder=RidgeRacer6-RidgeRacer6Recompilation
 [Launcher]
 path=/userdata/system/Quiver/emulator/Apps/RidgeRacer6-RidgeRacer6Recompilation
 executable=ridge-racer-6.sh
-args= --play
+args=
 
 [Config]
 setting_file=

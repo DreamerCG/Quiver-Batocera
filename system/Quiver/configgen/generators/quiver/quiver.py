@@ -358,12 +358,12 @@ class QuiverGenerator(Generator):
         launcher_quiver = (
             system.config.get("LAUNCHER_QUIVER", "on").strip().lower()
         )
-        if not settings_exists:
-            launcher_quiver = "on"
-            _logger.info(
-                "Quiver : configuration absente, ouverture du launcher activée"
-            )
         launcher_is_on = _is_enabled(launcher_quiver)
+        print(
+            f"[Quiver] LAUNCHER_QUIVER={launcher_quiver!r}, actif={launcher_is_on}",
+            file=sys.stderr,
+            flush=True,
+        )
         if launcher_is_on:
             app_args = []
 
