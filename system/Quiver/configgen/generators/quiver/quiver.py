@@ -485,6 +485,15 @@ class QuiverGenerator(Generator):
             file=sys.stderr,
             flush=True,
         )
+        env_log = (
+            dict(item.split("=", 1) for item in shlex.split(environment) if "=" in item)
+            if not launcher_is_on else {}
+        )
+        print(
+            f"[Quiver] variables d'environnement ENV={env_log!r}",
+            file=sys.stderr,
+            flush=True,
+        )
         print(
             "[Quiver] setting_file="
             f"{setting_path or '(non configuré)'} "
