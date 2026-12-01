@@ -1,0 +1,28 @@
+[Game]
+name=Fable-Return-to-Albion
+Folder=Fable-Return-to-Albion
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion
+executable=Fable Return to Albion.x86_64
+args=
+env=REFII_AUTO_LAUNCH=1
+joystick_mouse=on
+
+[Config] 
+setting_file=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/refii.toml
+preload_file=X360_Fable2.toml
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Fable 2 (360)
+dlc_directory=/userdata/roms/quiver/DLC/Fable 2 (360)
+mods_directory=/userdata/roms/quiver/MODS/Fable 2 (360)
+saves_directory=/userdata/saves/quiver/Fable 2 (360)
+
+
+[Symlink]
+link1_destination=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/assets/Fable2/game
+link1_source=/userdata/roms/quiver/GAME/Fable 2 (360)
+
+link2_destination=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/assets/saves/Player/Fable 2
+link2_source=/userdata/saves/quiver/Fable 2 (360)
