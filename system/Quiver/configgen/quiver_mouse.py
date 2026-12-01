@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Expose the right stick as a virtual mouse while a Quiver game runs."""
+"""Expose the left stick as a virtual mouse while a Quiver game runs."""
 from __future__ import annotations
 
 import glob
@@ -27,10 +27,10 @@ def _controller():
             if not keys:
                 device.close()
                 continue
-            if ecodes.ABS_RX in axes and ecodes.ABS_RY in axes:
-                candidates.insert(0, (device, axes, ecodes.ABS_RX, ecodes.ABS_RY))
-            elif ecodes.ABS_X in axes and ecodes.ABS_Y in axes:
+            if ecodes.ABS_X in axes and ecodes.ABS_Y in axes:
                 candidates.append((device, axes, ecodes.ABS_X, ecodes.ABS_Y))
+            elif ecodes.ABS_RX in axes and ecodes.ABS_RY in axes:
+                candidates.append((device, axes, ecodes.ABS_RX, ecodes.ABS_RY))
             else:
                 device.close()
         except (OSError, PermissionError):
@@ -72,7 +72,7 @@ def main() -> int:
         x_value = _normalize(axes[x_axis].value, axes[x_axis])
         y_value = _normalize(axes[y_axis].value, axes[y_axis])
         print(
-            f"[Quiver Mouse] controleur={device.name!r}, axe=right-stick, vitesse={speed:g}",
+            f"[Quiver Mouse] controleur={device.name!r}, axe=left-stick, vitesse={speed:g}",
             file=sys.stderr,
             flush=True,
         )
