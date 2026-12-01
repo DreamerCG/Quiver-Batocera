@@ -169,7 +169,7 @@ class QuiverGenerator(Generator):
         environment = parser.get("Launcher", "env", fallback="").strip()
         joystick_mouse = _is_enabled(
             parser.get("Launcher", "joystick_mouse", fallback="off")
-        )
+        ) or _is_enabled(system.config.get("JOYSTICK_MOUSE", "off"))
         joystick_mouse_speed = parser.get(
             "Launcher", "joystick_mouse_speed", fallback="14"
         ).strip()
