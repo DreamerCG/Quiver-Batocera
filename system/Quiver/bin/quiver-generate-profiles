@@ -138,6 +138,7 @@ def make_profile(
         f"path={workdir}\n"
         f"executable={executable}\n"
         "args= --play\n"
+        "env=\n"
     )
     if is_windows:
         content += "mode=wine\n"

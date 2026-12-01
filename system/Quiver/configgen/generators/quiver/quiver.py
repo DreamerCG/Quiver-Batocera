@@ -166,6 +166,7 @@ class QuiverGenerator(Generator):
             "args",
             fallback=parser.get("Game", "args", fallback=""),
         ).strip()
+        environment = parser.get("Launcher", "env", fallback="").strip()
         setting_file = parser.get(
             "Config",
             "setting_file",
@@ -377,6 +378,19 @@ class QuiverGenerator(Generator):
                 )
 
         env = os.environ.copy()
+        if not launcher_is_on and environment:
+            try:
+                for assignment in shlex.split(environment):
+                    key, separator, value = assignment.partition("=")
+                    if not separator or not key:
+                        raise ValueError(
+                            f"variable d'environnement invalide : {assignment!r}"
+                        )
+                    env[key] = value
+            except ValueError as error:
+                raise RuntimeError(
+                    f"{name} : champ ENV mal formé dans {rom}: {error}"
+                ) from error
         env["LD_LIBRARY_PATH"] = os.pathsep.join(
             path
             for path in (
