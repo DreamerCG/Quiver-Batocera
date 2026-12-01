@@ -175,6 +175,9 @@ class Quiver(Emulator):
 
         environment = parser.get("Launcher", "env", fallback="").strip()
 
+        joystick_mouse = _is_enabled(
+            parser.get("Launcher", "joystick_mouse", fallback="off")
+        )
         joystick_mouse_speed = parser.get(
             "Launcher", "joystick_mouse_speed", fallback="14"
         ).strip()
@@ -454,7 +457,7 @@ class Quiver(Emulator):
             generate_sdl_game_controller_config(controllers)
         )
         env["SDL_JOYSTICK_HIDAPI"] = "0"
-        if launcher_is_on:
+        if joystick_mouse:
             env["QUIVER_JOYSTICK_MOUSE"] = "1"
             env["QUIVER_JOYSTICK_MOUSE_SPEED"] = joystick_mouse_speed
         else:
