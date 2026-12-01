@@ -175,6 +175,10 @@ class Quiver(Emulator):
 
         environment = parser.get("Launcher", "env", fallback="").strip()
 
+        joystick_mouse_speed = parser.get(
+            "Launcher", "joystick_mouse_speed", fallback="14"
+        ).strip()
+
         # Configuration : nouveau format [Config],
         # ancien format [Game].
         setting_file = parser.get(
@@ -450,6 +454,12 @@ class Quiver(Emulator):
             generate_sdl_game_controller_config(controllers)
         )
         env["SDL_JOYSTICK_HIDAPI"] = "0"
+        if launcher_is_on:
+            env["QUIVER_JOYSTICK_MOUSE"] = "1"
+            env["QUIVER_JOYSTICK_MOUSE_SPEED"] = joystick_mouse_speed
+        else:
+            env.pop("QUIVER_JOYSTICK_MOUSE", None)
+            env.pop("QUIVER_JOYSTICK_MOUSE_SPEED", None)
 
         if mode == "wine":
             # Le script Quiver Wine utilisera ce runner pour ce jeu.

@@ -167,6 +167,9 @@ class QuiverGenerator(Generator):
             fallback=parser.get("Game", "args", fallback=""),
         ).strip()
         environment = parser.get("Launcher", "env", fallback="").strip()
+        joystick_mouse_speed = parser.get(
+            "Launcher", "joystick_mouse_speed", fallback="14"
+        ).strip()
         setting_file = parser.get(
             "Config",
             "setting_file",
@@ -409,6 +412,12 @@ class QuiverGenerator(Generator):
             generate_sdl_game_controller_config(list(playersControllers))
         )
         env["SDL_JOYSTICK_HIDAPI"] = "0"
+        if launcher_is_on:
+            env["QUIVER_JOYSTICK_MOUSE"] = "1"
+            env["QUIVER_JOYSTICK_MOUSE_SPEED"] = joystick_mouse_speed
+        else:
+            env.pop("QUIVER_JOYSTICK_MOUSE", None)
+            env.pop("QUIVER_JOYSTICK_MOUSE_SPEED", None)
 
         if mode == "wine":
             if runner:

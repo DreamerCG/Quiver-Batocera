@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 PID_FILE = Path("/userdata/system/configs/Quiver/active-game.pid")
+
+
+def _raise_interrupted(_signum: int, _frame) -> None:
+    raise KeyboardInterrupt
 
 
 def _proc_start_time(pid: int) -> str:
@@ -90,7 +95,28 @@ def main() -> int:
         flush=True,
     )
     process = subprocess.Popen(command, start_new_session=True)
+    mouse_process = None
+    if os.environ.get("QUIVER_JOYSTICK_MOUSE") == "1":
+        mouse_script = Path(__file__).with_name("quiver_mouse.py")
+        try:
+            mouse_process = subprocess.Popen(
+                [sys.executable, str(mouse_script)],
+                start_new_session=True,
+            )
+            print(
+                f"[Quiver Mouse] souris joystick demarree pid={mouse_process.pid}",
+                file=sys.stderr,
+                flush=True,
+            )
+        except OSError as error:
+            print(
+                f"[Quiver Mouse] demarrage impossible: {error}",
+                file=sys.stderr,
+                flush=True,
+            )
     start_time = ""
+    signal.signal(signal.SIGTERM, _raise_interrupted)
+    signal.signal(signal.SIGINT, _raise_interrupted)
     try:
         start_time = _proc_start_time(process.pid)
         tracked_pid, tracked_pgid = process.pid, process.pid
@@ -150,6 +176,19 @@ def main() -> int:
         process.wait()
         raise
     finally:
+        if mouse_process is not None:
+            if mouse_process.poll() is None:
+                mouse_process.terminate()
+            try:
+                mouse_process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                mouse_process.kill()
+                mouse_process.wait()
+            print(
+                "[Quiver Mouse] souris joystick arretee",
+                file=sys.stderr,
+                flush=True,
+            )
         try:
             if PID_FILE.read_text(encoding="ascii").strip().splitlines() == [
                 f"{pid} {child_start} {child_pgid}"
