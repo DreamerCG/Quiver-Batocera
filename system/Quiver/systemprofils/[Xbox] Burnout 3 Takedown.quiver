@@ -1,0 +1,26 @@
+[Game]
+name=Burnout 3: Takedown (OG XBOX)
+Folder=Burnout3Takedown-Takedawn
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/Burnout3Takedown-Takedawn
+executable=Takedawn-linux-x86_64.AppImage
+args= --no-setup
+env=
+
+[Config]
+setting_file=/userdata/system/configs/Quiver/data/takedawn pal/data-folder.txt
+preload_file=XBOXOG_Burnout3Takedown_data_folder.txt
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/XBOX - Burnout 3 Takedown
+dlc_directory=/userdata/roms/quiver/DLC/XBOX - Burnout 3 Takedown
+mods_directory=/userdata/roms/quiver/MODS/XBOX - Burnout 3 Takedown
+saves_directory=/userdata/saves/quiver/XBOX - Burnout 3 Takedown
+
+[Symlink]
+link1_destination=/userdata/system/configs/Quiver/data/takedawn pal/mods
+link1_source=/userdata/roms/quiver/MODS/XBOX - Burnout 3 Takedown
+
+link2_destination=/userdata/system/configs/Quiver/data/takedawn pal/save-history
+link2_source=/userdata/saves/quiver/XBOX - Burnout 3 Takedown

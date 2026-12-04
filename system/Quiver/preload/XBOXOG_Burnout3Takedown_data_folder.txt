@@ -1,0 +1,3 @@
+/userdata/roms/quiver/GAME/XBOX - Burnout 3 Takedown
+# The folder of Takedawn's game data, chosen in the setup window. The game
+# reads the first line. Delete this file to use the default folder.
