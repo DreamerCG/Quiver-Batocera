@@ -5,7 +5,7 @@ Folder=Burnout3Takedown-Takedawn
 [Launcher]
 path=/userdata/system/Quiver/emulator/Apps/Burnout3Takedown-Takedawn
 executable=Takedawn-linux-x86_64.AppImage
-args= --no-setup
+args= --no-setup --data "/userdata/roms/quiver/GAME/XBOX - Burnout 3 Takedown"
 env=
 
 [Config]
