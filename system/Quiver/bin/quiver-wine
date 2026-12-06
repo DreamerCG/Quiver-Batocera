@@ -1213,6 +1213,12 @@ case "${ACTION}" in
                 l_PREFIX="${WINE_BOTTLE_DIR}/${WINE_VERSION}/${WINE_PREFIX_NAME}.wine"
                 setPrefixArch "${l_PREFIX}" "${WINE_VERSION}" "${ACTION}"
                 test -d "${l_PREFIX}" && echo "WINEPREFIX: '$_' already found!" || { createWineDirectory "$_" && echo "WINEPREFIX: '$_' created!"; }
+                if [[ "${SYSTEM}" == "quiver" && "${ACTION}" == "createprefix" ]]; then
+                    if ! timeout 60s env WINEPREFIX="${l_PREFIX}" "${WINESERVER}" -w; then
+                        echo "error: Wine prefix initialization did not finish: ${l_PREFIX}" >&2
+                        exit 1
+                    fi
+                fi
                 ;;
         esac
 

@@ -1,0 +1,25 @@
+[Game]
+name=Super Mario 3D World + Bowser's Fury (SWITCH)
+Folder=SuperMario3DWorldBowsersFury-Super3D
+runner=wine-proton
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/SuperMario3DWorldBowsersFury-Super3D
+executable=Super3D-launcher.exe
+args= --play
+env=
+mode=wine
+
+[Prelaunch]
+command=/bin/bash /userdata/system/Quiver/bin/quiver-install-wine-font /userdata/system/Quiver/bin/quiver-wine /userdata/system/wine-bottles/quiver/wine-proton/Super_Mario_3D_World___Bowser_s_Fury__SWITCH_.wine /userdata/system/Quiver/emulator/Apps/SuperMario3DWorldBowsersFury-Super3D/Super3D-launcher.exe /userdata/system/Quiver/fonts/DejaVuSans.ttf
+marker=/userdata/system/wine-bottles/quiver/wine-proton/Super_Mario_3D_World___Bowser_s_Fury__SWITCH_.wine/drive_c/windows/Fonts/arial.ttf
+
+[Config]
+setting_file=/userdata/system/Quiver/emulator/Apps/SuperMario3DWorldBowsersFury-Super3D/data/data_root.txt
+preload_file=Switch_SuperMario3DWorldBowsersFury_data_root.txt
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Switch - Super Mario 3D World Bowsers Fury
+dlc_directory=/userdata/roms/quiver/DLC/Switch - Super Mario 3D World Bowsers Fury
+mods_directory=/userdata/roms/quiver/MODS/Switch - Super Mario 3D World Bowsers Fury
+saves_directory=/userdata/saves/quiver/Switch - Super Mario 3D World Bowsers Fury

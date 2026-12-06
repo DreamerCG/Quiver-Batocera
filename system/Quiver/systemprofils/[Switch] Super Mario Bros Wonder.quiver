@@ -1,0 +1,19 @@
+[Game]
+name=Super Mario Bros. Wonder (SWITCH)
+Folder=SuperMarioBrosWonder-SuperWonders
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/SuperMarioBrosWonder-SuperWonders
+executable=SuperWonders-Linux-x64.AppImage
+args= --play
+env=
+
+[Config]
+setting_file=/userdata/system/configs/Quiver/data/superwonders/data_root.txt
+preload_file=Switch_SuperMarioBrosWonder_data_root.txt
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Switch - Super Mario Bros Wonder
+dlc_directory=/userdata/roms/quiver/DLC/Switch - Super Mario Bros Wonder
+mods_directory=/userdata/roms/quiver/MODS/Switch - Super Mario Bros Wonder
+saves_directory=/userdata/saves/quiver/Switch - Super Mario Bros Wonder

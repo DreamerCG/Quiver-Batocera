@@ -3,6 +3,7 @@
 LOG="/userdata/system/Quiver/exit_quiver.log"
 LOG_DIR="/userdata/system/Quiver"
 PROFILES_DIR="/userdata/system/Quiver/systemprofils"
+KEYS_DIR="/userdata/system/Quiver/systemkeys"
 APPS_DIR="/userdata/system/Quiver/emulator/Apps"
 INSTALLS_JSON="/userdata/system/configs/Quiver/data/com.quiverlauncher.app/installs.json"
 PROFILE_INDEX_JSON="/userdata/system/configs/Quiver/data/com.quiverlauncher.app/profile-index.json"
@@ -1222,6 +1223,20 @@ while IFS= read -r profile; do
         else
             new_profiles=$((new_profiles + 1))
             echo "[NOUVEAU PROFIL] ${profile##*/}"
+        fi
+        # Le fichier système porte le nom exact du profil suivi de .keys.
+        keys_source="$KEYS_DIR/${profile##*/}.keys"
+        keys_destination="$destination.keys"
+        if [ -L "$keys_source" ]; then
+            echo "[ANOMALIE] Fichier de raccourcis système symbolique, copie refusée : $keys_source"
+        elif [ -f "$keys_source" ]; then
+            if [ -e "$keys_destination" ] || [ -L "$keys_destination" ]; then
+                echo "[INFO] Raccourcis existants conservés : $keys_destination"
+            elif cp -n "$keys_source" "$keys_destination"; then
+                echo "[OK] Raccourcis copiés : $keys_destination"
+            else
+                echo "[ERREUR] Échec de la copie des raccourcis : $keys_source"
+            fi
         fi
     else
         echo "[ERREUR] Échec de la copie de $profile"

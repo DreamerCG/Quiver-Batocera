@@ -1,0 +1,26 @@
+#!/bin/bash
+set -e
+
+wine_launcher=$1
+prefix=$2
+executable=$3
+font=$4
+target="$prefix/drive_c/windows/Fonts/arial.ttf"
+
+if [[ ! -f "$prefix/system.reg" ]]; then
+    "$wine_launcher" quiver createprefix "$executable"
+fi
+
+if [[ ! -f "$prefix/system.reg" ]]; then
+    echo "Impossible d'initialiser le préfixe Wine : $prefix" >&2
+    exit 1
+fi
+
+if [[ ! -s "$font" ]]; then
+    echo "Police DejaVu Sans introuvable : $font" >&2
+    exit 1
+fi
+
+mkdir -p "$(dirname "$target")"
+cp -n -- "$font" "$target"
+test -s "$target"
