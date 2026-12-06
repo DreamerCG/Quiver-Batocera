@@ -52,6 +52,93 @@ def _safe_name(value: str) -> str:
     return result or "game"
 
 
+def _run_prelaunch(
+    parser: configparser.ConfigParser,
+    name: str,
+    workdir: Path,
+    env: dict[str, str],
+) -> None:
+    command = parser.get("Prelaunch", "command", fallback="").strip()
+    if not command:
+        return
+
+    marker_name = parser.get(
+        "Prelaunch", "marker", fallback="quiver.marker"
+    ).strip() or "quiver.marker"
+
+    game_directory = parser.get(
+        "Roms", "game_directory", fallback=""
+    ).strip()
+    marker = Path(marker_name).expanduser()
+    if not marker.is_absolute():
+        if not game_directory:
+            raise RuntimeError(
+                f"{name} : Prelaunch.marker relatif mais game_directory est absent"
+            )
+        marker = Path(game_directory).expanduser() / marker
+    marker = marker.resolve()
+
+    if marker.is_file():
+        print(
+            f"[Quiver] prelaunch ignoré : marqueur déjà présent : {marker}",
+            file=sys.stderr,
+            flush=True,
+        )
+        return
+    if marker.exists():
+        raise RuntimeError(
+            f"{name} : le marqueur prelaunch n'est pas un fichier : {marker}"
+        )
+
+    try:
+        command_parts = shlex.split(command)
+    except ValueError as error:
+        raise RuntimeError(
+            f"{name} : commande prelaunch mal formée : {error}"
+        ) from error
+    if not command_parts:
+        raise RuntimeError(f"{name} : commande prelaunch vide")
+
+    print(
+        f"[Quiver] exécution prelaunch : {command_parts!r}",
+        file=sys.stderr,
+        flush=True,
+    )
+    try:
+        result = subprocess.run(
+            command_parts,
+            cwd=workdir,
+            env=env,
+            check=False,
+        )
+    except OSError as error:
+        raise RuntimeError(
+            f"{name} : impossible d'exécuter le prelaunch : {error}"
+        ) from error
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"{name} : échec du prelaunch (code {result.returncode})"
+        )
+
+    if marker.exists() and not marker.is_file():
+        raise RuntimeError(
+            f"{name} : le prelaunch a créé un marqueur invalide : {marker}"
+        )
+    try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch(exist_ok=True)
+    except OSError as error:
+        raise RuntimeError(
+            f"{name} : prelaunch réussi mais impossible de créer "
+            f"le marqueur {marker}: {error}"
+        ) from error
+    print(
+        f"[Quiver] prelaunch terminé, marqueur créé : {marker}",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
 def _resolve_executable(value: str, workdir: Path) -> Path:
     executable = Path(value).expanduser()
 
@@ -514,6 +601,8 @@ class Quiver(Emulator):
                 str(executable),
                 *app_args,
             ]
+
+        _run_prelaunch(parser, name, workdir, env)
 
         # Keep a foreground supervisor alive while the game runs. AppImages can
         # leave child processes behind when their launcher process is stopped.

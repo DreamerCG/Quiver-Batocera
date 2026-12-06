@@ -8,6 +8,9 @@ executable=Takedawn-linux-x86_64.AppImage
 args= --no-setup
 env=
 
+[Prelaunch]
+command=/userdata/system/Quiver/emulator/Apps/Burnout3Takedown-Takedawn/Takedawn-linux-x86_64.AppImage --install "/userdata/roms/quiver/GAME/XBOX - Burnout 3 Takedown" --dest "/userdata/roms/quiver/GAME/XBOX - Burnout 3 Takedown"
+
 [Config]
 setting_file=/userdata/system/configs/Quiver/data/takedawn pal/data-folder.txt
 preload_file=XBOXOG_Burnout3Takedown_data_folder.txt
