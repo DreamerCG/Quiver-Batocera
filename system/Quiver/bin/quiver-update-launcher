@@ -4,7 +4,7 @@ set -Eeuo pipefail
 INSTALL_DIR="/userdata/system/Quiver"
 APPIMAGE="${INSTALL_DIR}/emulator/QuiverLauncher-linux-x64.AppImage"
 VERSION_FILE="${INSTALL_DIR}/LAUNCHER_VERSION"
-RELEASES_URL="https://api.github.com/repos/tgeorgiadis/quiver-launcher/releases?per_page=100"
+RELEASES_URL="https://api.github.com/repos/QuiverLauncher/quiver-launcher/releases?per_page=100"
 
 log() { printf '[Quiver] %s\n' "$*"; }
 die() { printf '[Quiver] ERREUR : %s\n' "$*" >&2; exit 1; }
@@ -28,6 +28,7 @@ log "Vérification de la dernière version de Quiver..."
 download "$RELEASES_URL" "${TMP_DIR}/releases.json" \
     || die "Impossible de récupérer les versions de Quiver sur GitHub."
 release_info="$(python3 - "${TMP_DIR}/releases.json" <<'PY' | tr -d '\r'
+# -*- coding: utf-8 -*-
 import json
 import re
 import sys
@@ -48,7 +49,18 @@ try:
         raise ValueError("AppImage amd64 absente ou ambiguë pour " + tag)
     asset = assets[0]
     url = asset["browser_download_url"]
-    expected = "https://github.com/tgeorgiadis/quiver-launcher/releases/download/" + tag + "/" + asset["name"]
+    release_url = release["html_url"]
+    tag_prefix = "/releases/tag/" + tag
+    if (
+        not re.fullmatch(
+            r"https://github\.com/[A-Za-z0-9_.-]+/"
+            r"[A-Za-z0-9_.-]+/releases/tag/[A-Za-z0-9._-]+",
+            release_url,
+        )
+        or not release_url.endswith(tag_prefix)
+    ):
+        raise ValueError("URL de release invalide")
+    expected = release_url.removesuffix(tag_prefix) + "/releases/download/" + tag + "/" + asset["name"]
     digest = asset["digest"]
     if url != expected or not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("URL ou empreinte de l'AppImage invalide")
