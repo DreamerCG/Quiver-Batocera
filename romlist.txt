@@ -33,3 +33,7 @@ Ridge Racer 6 (X360).quiver
 Lost Odyssey (X360).quiver
 Gran Turismo 6 (PS3).quiver
 Virtua Striker 4 Ver 2006 (Arcade).quiver
+[Switch] Super Mario 3D World Bowsers Fury.quiver
+[Switch] Super Mario Bros Wonder.quiver
+Fable 2 (X360).quiver
+[Xbox] Burnout 3 Takedown.quiver
