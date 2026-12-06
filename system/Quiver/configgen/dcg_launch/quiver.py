@@ -112,6 +112,7 @@ def _run_prelaunch(
             check=False,
             capture_output=True,
             text=True,
+            errors="replace",
         )
     except OSError as error:
         raise RuntimeError(
