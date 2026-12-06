@@ -111,12 +111,28 @@ def _run_prelaunch(
             cwd=workdir,
             env=env,
             check=False,
+            capture_output=True,
+            text=True,
         )
     except OSError as error:
         raise RuntimeError(
             f"{name} : impossible d'exécuter le prelaunch : {error}"
         ) from error
     if result.returncode != 0:
+        output = "\n".join(
+            value.strip()
+            for value in (
+                getattr(result, "stdout", ""),
+                getattr(result, "stderr", ""),
+            )
+            if value and value.strip()
+        )
+        if output:
+            print(
+                f"[Quiver] sortie prelaunch :\n{output}",
+                file=sys.stderr,
+                flush=True,
+            )
         raise RuntimeError(
             f"{name} : échec du prelaunch (code {result.returncode})"
         )
