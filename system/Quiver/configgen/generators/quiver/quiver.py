@@ -274,6 +274,9 @@ class QuiverGenerator(Generator):
         joystick_mouse = _is_enabled(
             parser.get("Launcher", "joystick_mouse", fallback="off")
         ) or _is_enabled(system.config.get("JOYSTICK_MOUSE", "off"))
+        hide_mouse = _is_enabled(
+            parser.get("Launcher", "hide_mouse", fallback="off")
+        )
         joystick_mouse_speed = parser.get(
             "Launcher", "joystick_mouse_speed", fallback="14"
         ).strip()
@@ -478,7 +481,15 @@ class QuiverGenerator(Generator):
         if launcher_is_on:
             app_args = []
 
-        if launcher_is_on or rom.name.lower() == "quiver launcher.quiver":
+        if hide_mouse:
+            try:
+                subprocess.run(["batocera-mouse", "hide"], check=False)
+            except OSError as error:
+                _logger.warning(
+                    "Quiver : impossible de masquer la souris : %s",
+                    error,
+                )
+        elif launcher_is_on or rom.name.lower() == "quiver launcher.quiver":
             try:
                 subprocess.run(["batocera-mouse", "show"], check=False)
             except OSError as error:

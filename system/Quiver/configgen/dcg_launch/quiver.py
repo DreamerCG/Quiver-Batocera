@@ -282,6 +282,9 @@ class Quiver(Emulator):
         joystick_mouse = _is_enabled(
             parser.get("Launcher", "joystick_mouse", fallback="off")
         ) or _is_enabled(self.config.get("JOYSTICK_MOUSE", "off"))
+        hide_mouse = _is_enabled(
+            parser.get("Launcher", "hide_mouse", fallback="off")
+        )
         joystick_mouse_speed = parser.get(
             "Launcher", "joystick_mouse_speed", fallback="14"
         ).strip()
@@ -521,7 +524,15 @@ class Quiver(Emulator):
         if launcher_is_on:
             app_args = []
 
-        if (
+        if hide_mouse:
+            try:
+                subprocess.run(["batocera-mouse", "hide"], check=False)
+            except OSError as error:
+                _logger.warning(
+                    "Quiver : impossible de masquer la souris : %s",
+                    error,
+                )
+        elif (
             _is_enabled(launcher_quiver)
             or rom.name.lower() == "quiver launcher.quiver"
         ):

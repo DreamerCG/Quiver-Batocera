@@ -36,4 +36,5 @@ Virtua Striker 4 Ver 2006 (Arcade).quiver
 [Switch] Super Mario 3D World Bowsers Fury.quiver
 [Switch] Super Mario Bros Wonder.quiver
 Fable 2 (X360).quiver
+FF6-HD2D.quiver
 [Xbox] Burnout 3 Takedown.quiver

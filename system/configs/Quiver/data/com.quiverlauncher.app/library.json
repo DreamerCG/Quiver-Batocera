@@ -198,5 +198,15 @@
     "addedAt": 1796569991039,
     "id": "k175sxtphqj9rt6c6swsej3aw18k0acz",
     "slug": "super-mario-3d-world-bowser-s-fury-super3d"
-  }  
+  },
+  {
+    "addedAt": 1798380918506,
+    "custom": {
+      "name": "FF6-HD2D",
+      "provider": "github",
+      "repository": "saieno/FF6-HD2D"
+    },
+    "id": "github:saieno/ff6-hd2d",
+    "slug": ""
+  } 
 ]
