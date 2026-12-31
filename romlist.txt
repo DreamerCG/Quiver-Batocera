@@ -38,3 +38,7 @@ Virtua Striker 4 Ver 2006 (Arcade).quiver
 Fable 2 (X360).quiver
 FF6-HD2D.quiver
 [Xbox] Burnout 3 Takedown.quiver
+[Switch2] Donkey Kong Bananza.quiver
+[Switch2] Mario Kart World.quiver
+[Switch2] Star Fox.quiver
+[Switch] Luigi's Mansion 3.quiver
