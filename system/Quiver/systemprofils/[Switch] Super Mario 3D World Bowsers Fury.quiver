@@ -4,18 +4,18 @@ Folder=SuperMario3DWorldBowsersFury-Super3D
 runner=wine-proton
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/SuperMario3DWorldBowsersFury-Super3D
+path=/userdata/roms/quiver/Apps/Ports/Nintendo Switch/SuperMario3DWorldBowsersFury-Super3D
 executable=Super3D-launcher.exe
 args= --play
 env=
 mode=wine
 
 [Prelaunch]
-command=/bin/bash /userdata/system/Quiver/bin/quiver-install-wine-font /userdata/system/Quiver/bin/quiver-wine /userdata/system/wine-bottles/quiver/wine-proton/Super_Mario_3D_World___Bowser_s_Fury__SWITCH_.wine /userdata/system/Quiver/emulator/Apps/SuperMario3DWorldBowsersFury-Super3D/Super3D-launcher.exe /userdata/system/Quiver/fonts/DejaVuSans.ttf
+command=/bin/bash /userdata/system/Quiver/bin/quiver-install-wine-font /userdata/system/Quiver/bin/quiver-wine /userdata/system/wine-bottles/quiver/wine-proton/Super_Mario_3D_World___Bowser_s_Fury__SWITCH_.wine /userdata/roms/quiver/Apps/Ports/Nintendo Switch/SuperMario3DWorldBowsersFury-Super3D/Super3D-launcher.exe /userdata/system/Quiver/fonts/DejaVuSans.ttf
 marker=/userdata/system/wine-bottles/quiver/wine-proton/Super_Mario_3D_World___Bowser_s_Fury__SWITCH_.wine/drive_c/windows/Fonts/arial.ttf
 
 [Config]
-setting_file=/userdata/system/Quiver/emulator/Apps/SuperMario3DWorldBowsersFury-Super3D/data/data_root.txt
+setting_file=/userdata/roms/quiver/Apps/Ports/Nintendo Switch/SuperMario3DWorldBowsersFury-Super3D/data/data_root.txt
 preload_file=Switch_SuperMario3DWorldBowsersFury_data_root.txt
 
 [Roms]

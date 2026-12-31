@@ -3,7 +3,7 @@ name=FF6-HD2D
 Folder=FF6-HD2D
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/FF6-HD2D
+path=/userdata/roms/quiver/Apps/Ports/Super Nintendo Entertainment System/FF6-HD2D
 executable=ff6hd
 args=
 env=

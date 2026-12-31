@@ -3,13 +3,13 @@ name=Killzone Shadowfall
 Folder=KillzoneShadowFall-KillzoneShadowfallPc
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/KillzoneShadowFall-KillzoneShadowfallPc
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/KillzoneShadowFall-KillzoneShadowfallPc
 executable=Killzone Shadow Fall.exe
 args=--play
 mode=wine
 
 [Config]
-setting_file=/userdata/system/Quiver/emulator/Apps/KillzoneShadowFall-KillzoneShadowfallPc/user/launcher.json
+setting_file=/userdata/roms/quiver/Apps/Ports/PlayStation 4/KillzoneShadowFall-KillzoneShadowfallPc/user/launcher.json
 preload_file=CUSA00190_KillzoneShadowFall.json
 
 

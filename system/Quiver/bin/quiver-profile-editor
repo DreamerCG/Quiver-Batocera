@@ -1,0 +1,710 @@
+#!/usr/bin/env python3
+"""Graphical editor for Quiver profiles (Batocera F1 > Applications)."""
+
+from __future__ import annotations
+
+import argparse
+import configparser
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+
+DEFAULT_PROFILES = Path(__file__).resolve().parents[1] / "systemprofils"
+DEFAULT_ROMS = Path("/userdata/roms/quiver")
+# The launcher only reads preload files from this folder.
+DEFAULT_PRELOAD = Path(__file__).resolve().parents[1] / "preload"
+PRELOAD_KEYS = (("setting_file", "preload_file"), ("setting_file2", "preload_file2"))
+WINE_RUNNERS = Path("/userdata/system/wine/custom")
+LAUNCHER_PROFILE = "quiver launcher.quiver"
+
+SECTION_RE = re.compile(r"^\s*\[(.+?)\]\s*$")
+ACTIVE_RE = re.compile(r"^([^#;=\[\s][^=]*?)(\s*=[ \t]*)(.*)$")
+COMMENTED_RE = re.compile(r"^#([A-Za-z0-9_]+)(\s*=[ \t]*)(.*)$")
+
+ON_OFF = ("on", "off")
+# section -> (key, kind, help, choices)
+FIELDS = {
+    "Game": (
+        ("name", "text", "Nom du jeu (sert aussi à nommer le préfixe Wine).", ()),
+        ("Folder", "text", "Nom du dossier du launcher dans roms/quiver/Apps/Ports.", ()),
+        ("mode", "choice", "auto (défaut) choisit Wine pour les .exe et .bat.", ("auto", "wine", "native")),
+        ("runner", "runner", "Runner Wine. Prioritaire sur l'option WINE RUNNER d'EmulationStation.", ()),
+    ),
+    "Launcher": (
+        ("path", "dir", "Dossier du launcher.", ()),
+        ("executable", "file", "Fichier à lancer, absolu ou relatif au dossier de travail (joker * accepté).", ()),
+        ("working_directory", "dir", "Dossier de travail (défaut : path).", ()),
+        ("args", "text", "Arguments, ex. --play. Ignorés si l'option Launcher d'ES est On.", ()),
+        ("command", "text", "Commande complète, utilisée seulement sans executable.", ()),
+        ("env", "text", "Variables d'environnement : VAR1=a VAR2=\"b c\".", ()),
+        ("joystick_mouse", "choice", "Souris pilotée au stick gauche, clics avec A/B.", ON_OFF),
+        ("joystick_mouse_speed", "text", "Vitesse du pointeur (défaut : 14).", ()),
+        ("hide_mouse", "choice", "Masque le curseur.", ON_OFF),
+        ("clearcache", "choice", "Vide le cache avant chaque lancement.", ("true", "false")),
+        ("path_cache", "text", "Cache à vider, relatif à path et nommé « cache ».", ()),
+    ),
+    "Config": (
+        ("setting_file", "file", "Configuration du launcher. Relatif : drive_c du préfixe (Wine) ou dossier de travail.", ()),
+        ("setting_file2", "file", "Second fichier de configuration.", ()),
+    ),
+    "Roms": (
+        ("game_directory", "dir", "Dossier des jeux. Le modifier ne déplace pas les fichiers existants.", ()),
+        ("dlc_directory", "dir", "Dossier des DLC.", ()),
+        ("mods_directory", "dir", "Dossier des mods.", ()),
+        ("saves_directory", "dir", "Sauvegardes, créé seulement avec saves_symlink_target.", ()),
+    ),
+    "Command": (
+        ("game_symlink_target", "choice", "Crée un lien vers game_directory.", ("game_directory",)),
+        ("game_symlink_name", "text", "Emplacement du lien, relatif au launcher ou absolu (défaut : game).", ()),
+        ("dlc_symlink_target", "choice", "Crée un lien vers dlc_directory.", ("dlc_directory",)),
+        ("dlc_symlink_name", "text", "Défaut : dlc. Attention : un dossier DLC existant à cet emplacement est supprimé.", ()),
+        ("mods_symlink_target", "choice", "Crée un lien vers mods_directory.", ("mods_directory",)),
+        ("mods_symlink_name", "text", "Emplacement du lien (défaut : mods).", ()),
+        ("saves_symlink_target", "choice", "Crée un lien vers saves_directory.", ("saves_directory",)),
+        ("saves_symlink_name", "text", "Emplacement du lien (défaut : saves).", ()),
+    ),
+    "Prelaunch": (
+        ("command", "text", "Commande exécutée avant le premier lancement réussi.", ()),
+        ("marker", "text", "Témoin empêchant de la relancer (défaut : quiver.marker).", ()),
+    ),
+    "Symlink": (),
+}
+
+
+class ProfileDocument:
+    """Edit a profile line by line so comments and the help block survive."""
+
+    def __init__(self, text: str):
+        self.lines = text.splitlines(keepends=True)
+        self.eol = "\r\n" if "\r\n" in text else "\n"
+
+    @classmethod
+    def load(cls, path: Path) -> "ProfileDocument":
+        with path.open("r", encoding="utf-8-sig", newline="") as source:
+            return cls(source.read())
+
+    def text(self) -> str:
+        return "".join(self.lines)
+
+    def _scan(self, section: str):
+        """Yield (index, key, separator, value, active) for one section."""
+        current = None
+        for index, line in enumerate(self.lines):
+            line = line.rstrip("\r\n")
+            header = SECTION_RE.match(line)
+            if header:
+                current = header.group(1).strip().casefold()
+                continue
+            if current != section.casefold():
+                continue
+            match = ACTIVE_RE.match(line)
+            active = bool(match)
+            match = match or COMMENTED_RE.match(line)
+            if match:
+                yield index, match.group(1), match.group(2), match.group(3), active
+
+    def _find(self, section: str, key: str, active: bool):
+        for entry in self._scan(section):
+            if entry[4] == active and entry[1].casefold() == key.casefold():
+                return entry
+        return None
+
+    def get(self, section: str, key: str) -> str:
+        entry = self._find(section, key, True)
+        return entry[3].strip() if entry else ""
+
+    def keys(self, section: str) -> list[str]:
+        return list(dict.fromkeys(entry[1].casefold() for entry in self._scan(section)))
+
+    def set(self, section: str, key: str, value: str) -> None:
+        """Set an option; an empty value comments it out."""
+        value = value.strip()
+        if "\n" in value or "\r" in value:
+            raise ValueError(f"[{section}] {key} : la valeur doit tenir sur une ligne")
+        entry = self._find(section, key, True)
+        if entry:
+            index, name, separator, _, _ = entry
+            if value:
+                self.lines[index] = f"{name}{separator}{value}{self.eol}"
+            else:
+                self.lines[index] = "#" + self.lines[index]
+            return
+        if not value:
+            return
+        entry = self._find(section, key, False)
+        if entry:
+            index, name, separator, _, _ = entry
+            self.lines[index] = f"{name}{separator}{value}{self.eol}"
+        else:
+            self._insert(section, f"{key}={value}{self.eol}")
+
+    def _insert(self, section: str, line: str) -> None:
+        if self.lines and not self.lines[-1].endswith(("\n", "\r")):
+            self.lines[-1] += self.eol
+        current, position = None, None
+        for index, existing in enumerate(self.lines):
+            header = SECTION_RE.match(existing.rstrip("\r\n"))
+            if header:
+                current = header.group(1).strip().casefold()
+            if current == section.casefold() and (
+                header or ACTIVE_RE.match(existing.rstrip("\r\n"))
+                or COMMENTED_RE.match(existing.rstrip("\r\n"))
+            ):
+                position = index + 1
+        if position is not None:
+            self.lines.insert(position, line)
+            return
+        # Missing section: add it before the help block, if there is one.
+        position = len(self.lines)
+        for index, existing in enumerate(self.lines):
+            if existing.startswith("# ====="):
+                position = index
+                break
+        self.lines[position:position] = [self.eol, f"[{section}]{self.eol}", line, self.eol]
+
+
+def validate(document: ProfileDocument) -> None:
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read_string(document.text())
+    except configparser.Error as error:
+        raise ValueError(f"Profil invalide : {error}") from error
+    folder = document.get("Game", "Folder")
+    if folder in ("", ".", "..") or "/" in folder:
+        raise ValueError("[Game] Folder doit être un simple nom de dossier")
+    if not document.get("Launcher", "executable") and not document.get("Launcher", "command"):
+        raise ValueError("[Launcher] executable ou command est obligatoire")
+    links = {key.casefold() for key in parser["Symlink"]} if "Symlink" in parser else set()
+    for key in links:
+        match = re.match(r"^(link\w*?)_(source|destination)$", key)
+        if match:
+            other = "destination" if match.group(2) == "source" else "source"
+            if f"{match.group(1)}_{other}" not in links:
+                raise ValueError(f"[Symlink] {match.group(1)} doit définir source et destination")
+
+
+def list_profiles(profiles_dir: Path, roms_dir: Path) -> dict[str, Path]:
+    """System profiles are the reference: exit_quiver copies them over the ROM ones."""
+    found: dict[str, Path] = {}
+    for directory in (roms_dir, profiles_dir):
+        if directory.is_dir():
+            for path in directory.iterdir():
+                name = path.name.casefold()
+                if name.endswith(".quiver") and name != LAUNCHER_PROFILE and path.is_file():
+                    found[path.name] = path
+    return dict(sorted(found.items(), key=lambda item: item[0].casefold()))
+
+
+def save_profile(document: ProfileDocument, path: Path, roms_dir: Path) -> None:
+    """Write the profile (with a .bak) and refresh the copy EmulationStation launches."""
+    validate(document)
+    targets = [path]
+    rom_copy = roms_dir / path.name
+    if rom_copy != path and rom_copy.is_file() and not rom_copy.is_symlink():
+        targets.append(rom_copy)
+    for target in targets:
+        shutil.copyfile(target, target.with_name(target.name + ".bak"))
+        temporary = target.with_name(f".{target.name}.tmp")
+        temporary.write_bytes(document.text().encode("utf-8"))
+        os.replace(temporary, target)
+
+
+def configured_preload(document: ProfileDocument, key: str) -> str:
+    """Preload file name as the launcher resolves it (legacy profiles use [Game])."""
+    value = document.get("Config", key)
+    if not value and key == "preload_file":
+        value = document.get("Game", key)
+    return Path(value).name if value else ""
+
+
+def plan_preloads(document: ProfileDocument, path: Path, changed: set[str],
+                  preload_dir: Path) -> list[tuple[Path, Path]]:
+    """Set preload_file options and return the (source, preload) copies still to do."""
+    base = re.sub(r"[\[\]'’]", "", path.name[:-len(".quiver")])
+    base = re.sub(r"[^\w-]+", "_", base).strip("_")
+    copies = []
+    for number, (setting_key, preload_key) in enumerate(PRELOAD_KEYS):
+        value = document.get("Config", setting_key)
+        source = Path(value)
+        # Relative settings live inside a Wine prefix and cannot be located from here.
+        if not value or not source.is_absolute() or not source.is_file():
+            continue
+        name = configured_preload(document, preload_key)
+        if setting_key in changed or not name:
+            name = f"{base}{'_2' if number else ''}{source.suffix}"
+        elif (preload_dir / name).is_file():
+            continue  # keep the edits made to an existing preload
+        target = preload_dir / name
+        document.set("Config", preload_key, name)
+        if source != target:
+            copies.append((source, target))
+    return copies
+
+
+def run_gui(profiles_dir: Path, roms_dir: Path) -> int:
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk, Pango
+
+    class Editor(Gtk.Window):
+        def __init__(self):
+            super().__init__(title="Profils Quiver")
+            self.set_default_size(1200, 700)
+            self.document = None
+            self.path = None
+            self.fields = {}  # (section, key) -> (get_value, initial_value)
+            self.preloads = {}  # preload path -> text buffer
+            self.selected_profile = None  # (list box, row) for the loaded profile
+
+            root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+            self.add(root)
+            panes = Gtk.Paned()
+            root.pack_start(panes, True, True, 0)
+
+            left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            self.search = Gtk.SearchEntry(placeholder_text="Rechercher un profil")
+            left.pack_start(self.search, False, False, 0)
+            
+            # Group profiles by console
+            profiles_by_console = {}
+            for name, path in list_profiles(profiles_dir, roms_dir).items():
+                label = name[: -len(".quiver")]
+                if label.startswith("[") and "]" in label:
+                    console = label[: label.index("]") + 1]
+                else:
+                    console = "Inconnu"
+                if console not in profiles_by_console:
+                    profiles_by_console[console] = []
+                profiles_by_console[console].append((label, path))
+            
+            self.profile_groups = {}
+            groups_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            for console in sorted(profiles_by_console.keys()):
+                expander = Gtk.Expander(label=console)
+                expander.set_expanded(console != "Inconnu")
+                list_box = Gtk.ListBox()
+                list_box.set_selection_mode(Gtk.SelectionMode.SINGLE)
+                list_box.set_filter_func(
+                    lambda row, text=self.search.get_text(): text.casefold() in row.path.name.casefold()
+                )
+                self.search.connect("search-changed", lambda _, lb=list_box: lb.invalidate_filter())
+                list_box.connect("row-activated", self.on_profile_activated)
+                for label, path in sorted(profiles_by_console[console], key=lambda x: x[0]):
+                    row = Gtk.ListBoxRow()
+                    row.path = path
+                    row.add(Gtk.Label(label=label, xalign=0, margin=8))
+                    list_box.add(row)
+                expander.add(list_box)
+                groups_box.pack_start(expander, False, True, 0)
+                self.profile_groups[console] = list_box
+            
+            left.pack_start(self.scrolled(groups_box), True, True, 0)
+            panes.pack1(left, False, False)
+            panes.set_position(360)
+
+            self.notebook = Gtk.Notebook()
+            panes.pack2(self.notebook, True, False)
+
+            bottom = Gtk.Box(spacing=8)
+            root.pack_start(bottom, False, False, 0)
+            self.status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+            bottom.pack_start(self.status, True, True, 0)
+            for label, action in (("Enregistrer", self.save), ("Fermer", self.close)):
+                button = Gtk.Button(label=label)
+                button.connect("clicked", lambda _, action=action: action())
+                bottom.pack_start(button, False, False, 0)
+
+            self.status.set_text("Choisissez un profil." if self.profile_groups
+                                 else f"Aucun profil dans {profiles_dir}")
+
+            self.connect("key-press-event", self.on_key)
+            self.connect("delete-event", lambda *_: not self.confirm_discard())
+            self.connect("destroy", Gtk.main_quit)
+
+        @staticmethod
+        def scrolled(child):
+            window = Gtk.ScrolledWindow()
+            window.add(child)
+            return window
+
+        def message(self, kind, buttons, text):
+            dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=kind,
+                                       buttons=buttons, text=text)
+            response = dialog.run()
+            dialog.destroy()
+            return response
+
+        def changes(self):
+            return {key: get().strip() for key, (get, initial) in self.fields.items()
+                    if get().strip() != initial}
+
+        def edited_preloads(self):
+            return {path: buffer for path, buffer in self.preloads.items() if buffer.get_modified()}
+
+        def confirm_discard(self):
+            if not self.changes() and not self.edited_preloads():
+                return True
+            return self.message(
+                Gtk.MessageType.QUESTION, Gtk.ButtonsType.YES_NO,
+                "Abandonner les modifications non enregistrées ?",
+            ) == Gtk.ResponseType.YES
+
+        def on_profile_activated(self, list_box, row):
+            if row.path != self.path:
+                if not self.confirm_discard():
+                    self.restore_profile_selection(list_box)
+                    return
+                try:
+                    self.load(row.path)
+                except (OSError, UnicodeError) as error:
+                    self.restore_profile_selection(list_box)
+                    self.message(Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE, str(error))
+                    return
+            for other in self.profile_groups.values():
+                if other is not list_box:
+                    other.unselect_all()
+            self.selected_profile = (list_box, row)
+            # Freshly built fields cannot take focus until GTK has laid them out.
+            GLib.idle_add(self.focus_editor)
+
+        def restore_profile_selection(self, list_box):
+            if self.selected_profile:
+                previous_list, previous_row = self.selected_profile
+                if list_box is not previous_list:
+                    list_box.unselect_all()
+                previous_list.select_row(previous_row)
+            else:
+                list_box.unselect_all()
+
+        def focus_editor(self):
+            page = self.notebook.get_nth_page(self.notebook.get_current_page())
+            if page:
+                page.child_focus(Gtk.DirectionType.TAB_FORWARD)
+
+        def load(self, path):
+            document = ProfileDocument.load(path)
+            page = max(self.notebook.get_current_page(), 0)
+            for child in self.notebook.get_children():
+                child.destroy()
+            self.document, self.path, self.fields, self.preloads = document, path, {}, {}
+            for section, known in FIELDS.items():
+                grid = Gtk.Grid(column_spacing=12, row_spacing=4, border_width=12)
+                grid.row = 0
+                names = {field[0].casefold() for field in known} | {key for _, key in PRELOAD_KEYS}
+                extras = [key for key in document.keys(section) if key not in names]
+                for field in (*known, *((key, "text", "", ()) for key in extras)):
+                    self.add_field(grid, section, *field)
+
+                if section == "Config":
+                    for setting_key, key in PRELOAD_KEYS:
+                        name = configured_preload(document, key)
+                        box = Gtk.Box(spacing=6, hexpand=True)
+                        entry = Gtk.Entry(text=str(DEFAULT_PRELOAD / name) if name else "(aucun)",
+                                          hexpand=True, sensitive=False)
+                        box.pack_start(entry, True, True, 0)
+                        # Invisible twin of the "…" button keeps the right edges aligned.
+                        box.pack_start(Gtk.Button(label="…", sensitive=False, opacity=0),
+                                       False, False, 0)
+                        help_label = Gtk.Label(
+                            label=f"Copie de {setting_key}, à modifier dans l'onglet Preload.",
+                            xalign=0, wrap=True, margin_bottom=8)
+                        help_label.get_style_context().add_class("dim-label")
+                        grid.attach(Gtk.Label(label=key, xalign=1), 0, grid.row, 1, 1)
+                        grid.attach(box, 1, grid.row, 1, 1)
+                        grid.attach(help_label, 1, grid.row + 1, 1, 1)
+                        grid.row += 2
+                if section == "Symlink":
+                    button = Gtk.Button(label="Ajouter un lien", halign=Gtk.Align.START)
+                    button.connect("clicked", self.add_link, grid)
+                    grid.button = button
+                    grid.attach(button, 1, grid.row, 1, 1)
+                scrolled = self.scrolled(grid)
+                grid.set_focus_vadjustment(scrolled.get_vadjustment())
+                self.notebook.append_page(scrolled, Gtk.Label(label=section))
+                if section == "Config":
+                    self.notebook.append_page(self.preload_page(), Gtk.Label(label="Preload"))
+            self.notebook.show_all()
+            self.notebook.set_current_page(page)
+            self.status.set_text(str(path))
+
+        def add_field(self, grid, section, key, kind, help_text, choices):
+            if section.casefold() == "symlink" and re.fullmatch(
+                    r"link\w*_(source|destination)", key, re.IGNORECASE):
+                kind = "dir"
+            value = self.document.get(section, key)
+            box = Gtk.Box(spacing=6, hexpand=True)
+            if kind in ("choice", "runner"):
+                if kind == "runner":
+                    installed = sorted(p.name for p in WINE_RUNNERS.iterdir()) if WINE_RUNNERS.is_dir() else []
+                    choices = ("wine-proton", *installed)
+                    widget = Gtk.ComboBoxText.new_with_entry()
+                else:
+                    widget = Gtk.ComboBoxText()
+                items = list(dict.fromkeys(("", *choices, value)))
+                for item in items:
+                    widget.append(item, item or "(défaut)")
+                widget.set_active_id(value)
+                if kind == "runner":
+                    widget.get_child().set_text(value)
+                    get = widget.get_child().get_text
+                else:
+                    get = lambda widget=widget: widget.get_active_id() or ""
+                box.pack_start(widget, True, True, 0)
+            else:
+                entry = Gtk.Entry(text=value, hexpand=True)
+                get = entry.get_text
+                box.pack_start(entry, True, True, 0)
+                if kind in ("file", "dir"):
+                    button = Gtk.Button(label="…")
+                    button.connect("clicked", self.browse, entry, kind, section, key)
+                    box.pack_start(button, False, False, 0)
+            self.fields[(section, key)] = (get, value)
+            grid.attach(Gtk.Label(label=key, xalign=1), 0, grid.row, 1, 1)
+            grid.attach(box, 1, grid.row, 1, 1)
+            if help_text:
+                label = Gtk.Label(label=help_text, xalign=0, wrap=True, margin_bottom=8)
+                label.get_style_context().add_class("dim-label")
+                grid.attach(label, 1, grid.row + 1, 1, 1)
+            grid.row += 2
+
+        def add_link(self, button, grid):
+            used = [int(n) for _, key in self.fields for n in re.findall(r"^link(\d+)_", key.casefold())]
+            number = max(used, default=0) + 1
+            grid.remove(button)
+            for side, text in (("source", "Dossier réel (chemin absolu, créé si absent)."),
+                               ("destination", "Emplacement du lien, relatif au launcher ou absolu.")):
+                self.add_field(grid, "Symlink", f"link{number}_{side}", "dir", text, ())
+            grid.attach(button, 1, grid.row, 1, 1)
+            grid.show_all()
+
+        def preload_page(self):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=12)
+            for _, key in PRELOAD_KEYS:
+                name = configured_preload(self.document, key)
+                if not name:
+                    continue
+                preload = DEFAULT_PRELOAD / name
+                box.pack_start(Gtk.Label(label=f"{key} : {preload}", xalign=0, selectable=True,
+                                         wrap=True, can_focus=False), False, False, 0)
+                try:
+                    with preload.open("r", encoding="utf-8", newline="") as source:
+                        text = source.read()
+                except (OSError, UnicodeError) as error:
+                    box.pack_start(Gtk.Label(label=f"Lecture impossible : {error}", xalign=0, wrap=True),
+                                   False, False, 0)
+                    continue
+                view = Gtk.TextView(monospace=True)
+                buffer = view.get_buffer()
+                buffer.set_text(text)
+                buffer.set_modified(False)
+                self.preloads[preload] = buffer
+                window = self.scrolled(view)
+                window.set_shadow_type(Gtk.ShadowType.IN)
+                box.pack_start(window, True, True, 0)
+            if not box.get_children():
+                box.pack_start(Gtk.Label(
+                    label="Aucun fichier preload. Choisissez un setting_file (onglet Config) puis enregistrez.",
+                    xalign=0, wrap=True), False, False, 0)
+            return box
+
+        def browse(self, _, entry, kind, section, key):
+            dialog = Gtk.FileChooserDialog(
+                title="Choisir", transient_for=self, modal=True,
+                action=Gtk.FileChooserAction.SELECT_FOLDER if kind == "dir"
+                else Gtk.FileChooserAction.OPEN,
+            )
+            dialog.add_buttons("Annuler", Gtk.ResponseType.CANCEL, "Choisir", Gtk.ResponseType.OK)
+            if section.casefold() == "config" and key.casefold() == "setting_file":
+                game_directory = self.document.get("Roms", "game_directory")
+                default_folder = (
+                    str(Path(game_directory) / "launcher_data")
+                    if game_directory else "/userdata/system/configs/Quiver/data"
+                )
+            else:
+                default_folder = self.document.get("Launcher", "path") or "/userdata"
+            current = Path(entry.get_text().strip() or default_folder)
+            if not current.is_absolute():
+                current = Path(default_folder)
+            for folder in (current, *current.parents):
+                if folder.is_dir():
+                    dialog.set_current_folder(str(folder))
+                    break
+            if dialog.run() == Gtk.ResponseType.OK:
+                entry.set_text(dialog.get_filename())
+            dialog.destroy()
+
+        def save(self):
+            if not self.document:
+                return
+            changes = self.changes()
+            edited = self.edited_preloads()
+            document = ProfileDocument(self.document.text())
+            try:
+                for (section, key), value in changes.items():
+                    document.set(section, key, value)
+                changed = {key for section, key in changes if section == "Config"}
+                copies = plan_preloads(document, self.path, changed, DEFAULT_PRELOAD)
+                profile_changed = document.text() != self.document.text()
+                if not (profile_changed or edited or copies):
+                    self.status.set_text("Aucune modification.")
+                    return
+                validate(document)
+                for preload, buffer in edited.items():
+                    shutil.copyfile(preload, preload.with_name(preload.name + ".bak"))
+                    text = buffer.get_text(*buffer.get_bounds(), True)
+                    preload.write_bytes(text.encode("utf-8"))
+                    buffer.set_modified(False)
+                if copies:
+                    DEFAULT_PRELOAD.mkdir(parents=True, exist_ok=True)
+                for source, target in copies:
+                    shutil.copyfile(source, target)
+                if profile_changed:
+                    save_profile(document, self.path, roms_dir)
+            except (OSError, ValueError) as error:
+                self.message(Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE, str(error))
+                return
+            self.load(self.path)
+            self.status.set_text(f"Enregistré : {self.path.name}")
+
+        def move_field(self, step):
+            """GTK keeps Up/Down inside text fields, so move between option rows here."""
+            focus = self.get_focus()
+            page = self.notebook.get_nth_page(self.notebook.get_current_page())
+            if not focus or not page or isinstance(focus, Gtk.TextView) or not focus.is_ancestor(page):
+                return False
+            grid = page.get_child().get_child()
+            rows = sorted(
+                (child for child in grid.get_children() if not isinstance(child, Gtk.Label)),
+                key=lambda child: grid.child_get_property(child, "top-attach"),
+            )
+            for index, row in enumerate(rows):
+                if focus is row or focus.is_ancestor(row):
+                    target = rows[max(0, min(index + step, len(rows) - 1))]
+                    if target is not row:
+                        target.child_focus(Gtk.DirectionType.TAB_FORWARD)
+                    return True
+            return False
+
+        def on_key(self, _, event):
+            control = event.state & Gdk.ModifierType.CONTROL_MASK
+            if event.keyval in (Gdk.KEY_Up, Gdk.KEY_Down) and not control:
+                return self.move_field(-1 if event.keyval == Gdk.KEY_Up else 1)
+            if control and event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
+                self.save()
+            elif control and event.keyval in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down):
+                count = self.notebook.get_n_pages()
+                if count:
+                    step = -1 if event.keyval == Gdk.KEY_Page_Up else 1
+                    self.notebook.set_current_page((self.notebook.get_current_page() + step) % count)
+                    self.focus_editor()
+            elif event.keyval == Gdk.KEY_Escape:
+                focus = self.get_focus()
+                # Find which group the focus is in
+                for list_box in self.profile_groups.values():
+                    row = list_box.get_selected_row()
+                    if focus and row and focus.is_ancestor(self.notebook):
+                        row.grab_focus()
+                        return True
+                self.close()
+            else:
+                return False
+            return True
+
+    editor = Editor()
+    editor.maximize()
+    editor.show_all()
+    # Focus first profile in first group
+    for list_box in editor.profile_groups.values():
+        first = list_box.get_row_at_index(0)
+        if first:
+            first.grab_focus()
+            break
+    start_gamepad(GLib)
+    Gtk.main()
+    return 0
+
+
+def start_gamepad(GLib) -> None:
+    """Turn gamepad input into key presses, so dialogs and menus work too."""
+    try:
+        import evdev
+        from evdev import ecodes as e
+
+        pads = [device for device in map(evdev.InputDevice, evdev.list_devices())
+                if e.BTN_SOUTH in device.capabilities().get(e.EV_KEY, [])]
+        if not pads:
+            return
+        buttons = {
+            e.BTN_SOUTH: (e.KEY_ENTER,), e.BTN_EAST: (e.KEY_ESC,),
+            e.BTN_NORTH: (e.KEY_TAB,),
+            e.BTN_TL: (e.KEY_LEFTCTRL, e.KEY_PAGEUP), e.BTN_TR: (e.KEY_LEFTCTRL, e.KEY_PAGEDOWN),
+            e.BTN_START: (e.KEY_LEFTCTRL, e.KEY_S),
+            e.BTN_DPAD_UP: (e.KEY_UP,), e.BTN_DPAD_DOWN: (e.KEY_DOWN,),
+            e.BTN_DPAD_LEFT: (e.KEY_LEFT,), e.BTN_DPAD_RIGHT: (e.KEY_RIGHT,),
+        }
+        axes = {
+            e.ABS_X: (e.KEY_LEFT, e.KEY_RIGHT), e.ABS_HAT0X: (e.KEY_LEFT, e.KEY_RIGHT),
+            e.ABS_Y: (e.KEY_UP, e.KEY_DOWN), e.ABS_HAT0Y: (e.KEY_UP, e.KEY_DOWN),
+        }
+        keyboard = evdev.UInput(
+            {e.EV_KEY: sorted({code for keys in (*buttons.values(), *axes.values()) for code in keys})},
+            name="quiver-profile-editor",
+        )
+    except (ImportError, OSError) as error:
+        print(f"Manette indisponible : {error}", file=sys.stderr)
+        return
+
+    def tap(keys):
+        for value, ordered in ((1, keys), (0, keys[::-1])):
+            for code in ordered:
+                keyboard.write(e.EV_KEY, code, value)
+            keyboard.syn()
+
+    def watch(device):
+        state = {}
+        limits = {code: info for code, info in device.capabilities().get(e.EV_ABS, []) if code in axes}
+
+        def read(*_):
+            try:
+                events = list(device.read())
+            except OSError:
+                return False
+            for event in events:
+                if event.type == e.EV_KEY and event.value == 1 and event.code in buttons:
+                    tap(buttons[event.code])
+                elif event.type == e.EV_ABS and event.code in limits:
+                    info = limits[event.code]
+                    half = (info.max - info.min) / 2
+                    offset = (event.value - info.min - half) / half if half else 0
+                    direction = (offset > 0.6) - (offset < -0.6)
+                    if direction != state.get(event.code, 0):
+                        state[event.code] = direction
+                        if direction:
+                            tap((axes[event.code][direction > 0],))
+            return True
+
+        GLib.io_add_watch(device.fd, GLib.IO_IN, read)
+
+    for pad in pads:
+        try:
+            pad.grab()  # prevents a second, system-wide mapping of the same press
+        except OSError:
+            continue
+        watch(pad)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profiles", type=Path, default=DEFAULT_PROFILES, help="system profiles directory")
+    parser.add_argument("--roms", type=Path, default=DEFAULT_ROMS, help="EmulationStation quiver directory")
+    args = parser.parse_args()
+    return run_gui(args.profiles, args.roms)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -3,12 +3,12 @@ name=Star Wars: Rogue Squadron II – Rogue Leader (NGC)
 Folder=StarWarsRogueSquadronIIRogueLeader-RedTwo
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/StarWarsRogueSquadronIIRogueLeader-RedTwo
+path=/userdata/roms/quiver/Apps/Ports/GameCube/StarWarsRogueSquadronIIRogueLeader-RedTwo
 executable=RedTwo-v1.2-x86_64.AppImage
 args= --play
 
 [Config]
-setting_file=/userdata/system/configs/Quiver/data/Red Two/settings.ini
+setting_file=/userdata/roms/quiver/GAME/Star_Wars_Rogue_Squadron_II_Rogue_Leader_NGC/launcher_data/Red Two/settings.ini
 preload_file=Star_Wars_Rogue_Squadron_II_Rogue_Leader_NGC.json
 
 [Roms]

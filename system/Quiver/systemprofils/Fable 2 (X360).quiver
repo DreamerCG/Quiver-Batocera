@@ -3,14 +3,15 @@ name=Fable-Return-to-Albion
 Folder=Fable-Return-to-Albion
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion
+path=/userdata/roms/quiver/Apps/Ports/Xbox 360/Fable-Return-to-Albion
 executable=Fable Return to Albion.x86_64
 args=
-env=REFII_AUTO_LAUNCH=1
+# Active un relais de sélection si le portail D-Bus est absent.
+env=QUIVER_FILE_DIALOG_PORTAL=1
 joystick_mouse=on
 
 [Config] 
-setting_file=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/refii.toml
+setting_file=/userdata/roms/quiver/Apps/Ports/Xbox 360/Fable-Return-to-Albion/refii.toml
 preload_file=X360_Fable2.toml
 
 [Roms]
@@ -21,8 +22,8 @@ saves_directory=/userdata/saves/quiver/Fable 2 (360)
 
 
 [Symlink]
-link1_destination=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/assets/Fable2/game
+link1_destination=/userdata/roms/quiver/Apps/Ports/Xbox 360/Fable-Return-to-Albion/assets/Fable2/game
 link1_source=/userdata/roms/quiver/GAME/Fable 2 (360)
 
-link2_destination=/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/assets/saves/Player/Fable 2
+link2_destination=/userdata/roms/quiver/Apps/Ports/Xbox 360/Fable-Return-to-Albion/assets/saves/Player/Fable 2
 link2_source=/userdata/saves/quiver/Fable 2 (360)

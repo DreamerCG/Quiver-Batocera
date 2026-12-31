@@ -3,8 +3,8 @@ name=The Last Guardian
 Folder=TheLastGuardian-TheLastGuardianNativePCPort
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/TheLastGuardian-TheLastGuardianNativePCPort
-executable=/userdata/system/Quiver/emulator/Apps/TheLastGuardian-TheLastGuardianNativePCPort/The Last Guardian
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/TheLastGuardian-TheLastGuardianNativePCPort
+executable=/userdata/roms/quiver/Apps/Ports/PlayStation 4/TheLastGuardian-TheLastGuardianNativePCPort/The Last Guardian
 args= --play
 
 [Config]

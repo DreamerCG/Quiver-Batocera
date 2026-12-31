@@ -260,6 +260,8 @@ APPIMAGE="${INSTALL_DIR}/emulator/QuiverLauncher-linux-x64.AppImage"
 LAUNCHER_UPDATER="${INSTALL_DIR}/bin/quiver-update-launcher"
 EXIT_SCRIPT="${INSTALL_DIR}/emulator/exit_quiver.sh"
 WINE_LAUNCHER="${INSTALL_DIR}/bin/quiver-wine"
+ZENITY_COMPAT="${INSTALL_DIR}/bin/zenity-compat/zenity"
+DKB_LINKER="${INSTALL_DIR}/bin/dkb-linker/ld"
 LEGACY_WINE_LAUNCHER="${INSTALL_DIR}/bin/batocera-wine"
 
 [[ -f "$LAUNCHER_UPDATER" ]] || die "Mise à jour du launcher Quiver introuvable."
@@ -270,13 +272,23 @@ fi
 [[ -f "$EXIT_SCRIPT" ]] || die "exit_quiver.sh introuvable."
 dos2unix "$EXIT_SCRIPT" || die "Impossible de convertir exit_quiver.sh au format Unix."
 [[ -f "$WINE_LAUNCHER" ]] || die "Launcher Wine Quiver introuvable."
+[[ -f "$ZENITY_COMPAT" ]] || die "Adaptateur Zenity Quiver introuvable."
+[[ -f "$DKB_LINKER" ]] || die "Relais de compilation DKB introuvable."
 
 log "Application des permissions..."
-chmod +x "$APPIMAGE" "$EXIT_SCRIPT" "$WINE_LAUNCHER" \
+chmod +x "$APPIMAGE" "$EXIT_SCRIPT" "$WINE_LAUNCHER" "$ZENITY_COMPAT" "$DKB_LINKER" \
     || die "Impossible d'appliquer les permissions."
 
 if [[ -d "${INSTALL_DIR}/bin" ]]; then
     find "${INSTALL_DIR}/bin" -maxdepth 1 -type f -exec chmod +x {} +
+fi
+
+# Entrée « Profils Quiver » dans F1 > Applications.
+DESKTOP_DIR="${BASE_DIR}/system/.local/share/applications"
+if [[ -f "${INSTALL_DIR}/quiver-profile-editor.desktop" ]]; then
+    mkdir -p "$DESKTOP_DIR" \
+        && cp "${INSTALL_DIR}/quiver-profile-editor.desktop" "$DESKTOP_DIR/" \
+        || die "Impossible d'installer l'éditeur de profils."
 fi
 
 if [[ -f "$LEGACY_WINE_LAUNCHER" || -L "$LEGACY_WINE_LAUNCHER" ]]; then

@@ -1,0 +1,93 @@
+#!/bin/sh
+
+# Batocera's zenity is YAD, which does not support SDL's modal attachment.
+log="/userdata/system/logs/quiver-zenity-compat.log"
+{
+    printf '%s\n' '[zenity-compat] appel'
+    for argument do
+        case "$argument" in
+            --*) printf '[zenity-compat] option : %s\n' "$argument" ;;
+        esac
+    done
+} >> "$log" || exit 1
+
+run_system_zenity() (
+    # AppImages may export private library and GTK paths incompatible with system YAD.
+    unset LD_LIBRARY_PATH XDG_DATA_DIRS XDG_CONFIG_DIRS GSETTINGS_SCHEMA_DIR \
+        GIO_MODULE_DIR GIO_EXTRA_MODULES GTK_PATH GTK_EXE_PREFIX GTK_DATA_PREFIX \
+        GDK_PIXBUF_MODULE_FILE GDK_PIXBUF_MODULEDIR FONTCONFIG_FILE FONTCONFIG_PATH
+    exec /usr/bin/zenity "$@"
+)
+
+version=$(run_system_zenity --version 2>> "$log")
+status=$?
+yad=0
+case "$version" in
+    *'
+'*) ;;
+    *)
+        if { [ "$status" -eq 0 ] || [ "$status" -eq 252 ]; } &&
+            printf '%s\n' "$version" | LC_ALL=C grep -Eq '^[0-9]+(\.[0-9]+)* \(GTK\+ [0-9]+(\.[0-9]+)*\)$'; then
+            yad=1
+        fi
+        ;;
+esac
+
+if [ "$yad" -eq 0 ]; then
+    if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then
+        [ -z "$version" ] || printf '%s\n' "$version"
+        exit "$status"
+    fi
+    run_system_zenity "$@"
+    exit "$?"
+fi
+
+if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then
+    # YAD's version is not a Zenity version and --version may return 252.
+    printf '[zenity-compat] version YAD détectée : %s\n' "$version" >> "$log" || exit 1
+    printf '%s\n' '3.4.0'
+    exit 0
+fi
+
+remaining=$#
+file_selection=0
+while [ "$remaining" -gt 0 ]; do
+    case "$1" in
+        --file-selection)
+            file_selection=1
+            set -- "$@" "$1"
+            shift
+            remaining=$((remaining - 1))
+            ;;
+        --modal)
+            set -- "$@" --on-top
+            shift
+            remaining=$((remaining - 1))
+            ;;
+        --attach)
+            if [ "$remaining" -lt 2 ]; then
+                echo "zenity-compat: --attach nécessite une fenêtre" >&2
+                exit 2
+            fi
+            shift 2
+            remaining=$((remaining - 2))
+            ;;
+        --attach=*)
+            shift
+            remaining=$((remaining - 1))
+            ;;
+        *)
+            set -- "$@" "$1"
+            shift
+            remaining=$((remaining - 1))
+            ;;
+    esac
+done
+
+run_system_zenity "$@" 2>> "$log"
+status=$?
+printf '[zenity-compat] code : %s\n' "$status" >> "$log" || exit 1
+if [ "$file_selection" -eq 1 ] && [ "$status" -eq 252 ]; then
+    exit 1
+fi
+exit "$status"

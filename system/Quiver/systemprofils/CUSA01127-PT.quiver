@@ -3,7 +3,7 @@ name=P.T.
 Folder=PT-PTForPC
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/PT-PTForPC
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/PT-PTForPC
 executable=pt
 args= --game /userdata/roms/quiver/GAME/CUSA01127-PT
 

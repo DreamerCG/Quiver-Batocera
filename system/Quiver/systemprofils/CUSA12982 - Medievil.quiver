@@ -3,7 +3,7 @@ Name=Medievil
 Folder=MediEvil-Medievil2019PcPort
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/MediEvil-Medievil2019PcPort
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/MediEvil-Medievil2019PcPort
 executable=MediEvil.exe
 args= --play
 mode=wine

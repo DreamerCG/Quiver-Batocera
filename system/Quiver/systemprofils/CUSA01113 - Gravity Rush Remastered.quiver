@@ -3,7 +3,7 @@ Name=Gravity Rush Remastered
 Folder=GravityRushRemastered-GravityrushPc
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/GravityRushRemastered-GravityrushPc
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/GravityRushRemastered-GravityrushPc
 executable=Gravity Rush.exe
 args= --play
 mode=wine

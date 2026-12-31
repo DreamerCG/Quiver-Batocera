@@ -1,6 +1,6 @@
 {
   "game_dir": "/userdata/roms/quiver/GAME/CUSA03627 - The Last Guardian",
-  "system_lib_dir": "/userdata/system/Quiver/emulator/Apps/TheLastGuardian-TheLastGuardianNativePCPort/system_lib",
+  "system_lib_dir": "/userdata/roms/quiver/Apps/Ports/PlayStation 4/TheLastGuardian-TheLastGuardianNativePCPort/system_lib",
   "game_language": "fr_CA",
   "ui_language": "auto",
   "show_fps": false,

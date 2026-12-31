@@ -3,12 +3,12 @@ name=Gran Turismo 6 (PS3)
 Folder=GranTurismo6-GranTurismo6PC
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/GranTurismo6-GranTurismo6PC
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 3/GranTurismo6-GranTurismo6PC
 executable=GT6-Launcher-Ubuntu-SDL2-x86_64.AppImage
 args= play
 
 [Config]
-setting_file=/userdata/system/configs/Quiver/data/gt6-launcher/launcher.json
+setting_file=/userdata/roms/quiver/GAME/Gran Turismo 6 (PS3)/launcher_data/gt6-launcher/launcher.json
 preload_file=gt6_launcher.json
 
 [Roms]
@@ -18,5 +18,5 @@ mods_directory=/userdata/roms/quiver/MODS/Gran Turismo 6 (PS3)
 saves_directory=/userdata/saves/quiver/Gran Turismo 6 (PS3)
 
 [Symlink]
-link1_destination=/userdata/system/configs/Quiver/data/gt6-launcher/config/rpcs3
+link1_destination=/userdata/roms/quiver/GAME/Gran Turismo 6 (PS3)/launcher_data/gt6-launcher/config/rpcs3
 link1_source=/userdata/roms/quiver/GAME/Gran Turismo 6 (PS3)/rpcs3

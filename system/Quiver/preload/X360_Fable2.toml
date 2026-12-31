@@ -892,5 +892,5 @@ padmap2_dpadright = ""
 
 # Other
 # Keys this build has no definition for. Preserved verbatim.
-cache_root = "/userdata/system/Quiver/emulator/Apps/Fable-Return-to-Albion/cache"
+cache_root = "/userdata/roms/quiver/Apps/Ports/Xbox 360/Fable-Return-to-Albion/cache"
 placed_light_shadows_world = false

@@ -3,7 +3,7 @@ name=Knack
 Folder=Knack-KnackPc
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/Knack-KnackPc
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/Knack-KnackPc
 executable=Knack.exe
 args= --play
 mode=wine

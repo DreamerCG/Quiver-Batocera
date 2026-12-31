@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Profils Quiver
+Comment=Configurer les profils Quiver
+Icon=/userdata/system/Quiver/icon.png
+Exec=python3 /userdata/system/Quiver/bin/quiver-profile-editor
+Terminal=false
+Categories=Game;batocera.linux;

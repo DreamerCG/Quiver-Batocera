@@ -3,13 +3,13 @@ name=Gears of War 2 (X360)
 Folder=GearsOfWar2GearsOfWar3GearsOfWarJudgment-COGBox
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/GearsOfWar2GearsOfWar3GearsOfWarJudgment-COGBox
+path=/userdata/roms/quiver/Apps/Ports/Xbox 360/GearsOfWar2GearsOfWar3GearsOfWarJudgment-COGBox
 executable=CogBox.exe
 args= --play gears2
 mode=wine
 
 [Config]
-setting_file=/userdata/system/Quiver/emulator/Apps/GearsOfWar2GearsOfWar3GearsOfWarJudgment-COGBox/CogBox.ini
+setting_file=/userdata/roms/quiver/Apps/Ports/Xbox 360/GearsOfWar2GearsOfWar3GearsOfWarJudgment-COGBox/CogBox.ini
 preload_file=X360_COGBOX.ini
 
 [Roms]

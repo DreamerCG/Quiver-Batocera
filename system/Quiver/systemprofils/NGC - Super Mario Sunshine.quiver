@@ -3,7 +3,7 @@ name=Super Mario Sunshine
 Folder=SuperMarioSunshine-SMSLauncher
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/SuperMarioSunshine-SMSLauncher
+path=/userdata/roms/quiver/Apps/Ports/GameCube/SuperMarioSunshine-SMSLauncher
 executable=SMS-Launcher.AppImage
 args= --play
 

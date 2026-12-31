@@ -3,7 +3,7 @@ name=Prototype Biohazard Bundle
 Folder=prototype-pc-slop
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/prototype-pc-slop
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/prototype-pc-slop
 executable=Prototype.exe
 args= --play
 mode=wine

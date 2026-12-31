@@ -3,13 +3,13 @@ Name=The Order 1886
 Folder=TheOrder1886-Theorder1886Port
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/TheOrder1886-Theorder1886Port
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/TheOrder1886-Theorder1886Port
 executable=The Order 1886.exe
 args= --play
 mode=wine
 
 [Config]
-setting_file=/userdata/system/Quiver/emulator/Apps/TheOrder1886-Theorder1886Port/settings.json
+setting_file=/userdata/roms/quiver/Apps/Ports/PlayStation 4/TheOrder1886-Theorder1886Port/settings.json
 preload_file=CUSA00076_THEORDER_WINE.json
 
 [Roms]

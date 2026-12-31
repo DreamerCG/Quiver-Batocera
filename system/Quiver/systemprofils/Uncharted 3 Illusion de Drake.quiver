@@ -3,7 +3,7 @@ name=Uncharted: The Nathan Drake Collection
 Folder=UnchartedTheNathanDrakeCollection-UnchartedTheNathanDrakeCollectionPCPort
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/UnchartedTheNathanDrakeCollection-UnchartedTheNathanDrakeCollectionPCPort
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/UnchartedTheNathanDrakeCollection-UnchartedTheNathanDrakeCollectionPCPort
 executable=Uncharted Launcher.exe
 args= --play u3
 mode=wine

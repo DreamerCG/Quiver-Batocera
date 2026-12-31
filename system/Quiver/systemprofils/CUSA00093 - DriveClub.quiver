@@ -3,13 +3,13 @@ Name=Drive Club
 Folder=DriveClub-DriveClubRecomp
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/DriveClub-DriveClubRecomp
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/DriveClub-DriveClubRecomp
 executable=DriveClub.exe
 args= --play
 mode=wine
 
 [Config]
-setting_file = /userdata/system/Quiver/emulator/Apps/DriveClub-DriveClubRecomp/launcher.ini
+setting_file = /userdata/roms/quiver/Apps/Ports/PlayStation 4/DriveClub-DriveClubRecomp/launcher.ini
 preload_file = CUSA00093_DriveClub_Wine.json
 
 [Roms]

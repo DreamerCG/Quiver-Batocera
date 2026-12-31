@@ -3,7 +3,7 @@ Name=Wipeout Omega Collection
 Folder=WipEoutOmegaCollection-WipeoutPc
 
 [Launcher]
-Path=/userdata/system/Quiver/emulator/Apps/WipEoutOmegaCollection-WipeoutPc
+Path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/WipEoutOmegaCollection-WipeoutPc
 executable=WipEout.exe
 args= --play
 mode=wine

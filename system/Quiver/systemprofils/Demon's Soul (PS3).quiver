@@ -3,15 +3,15 @@ name=Demon's Souls (PS3)
 Folder=DemonsSouls-Soulbrandt
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/DemonsSouls-Soulbrandt
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 3/DemonsSouls-Soulbrandt
 executable=Soulbrandt
 args=
 
 [Config]
-setting_file=/userdata/system/configs/Quiver/data/DemonsSoulsRecomp/DemonsSouls/settings.ini
+setting_file=/userdata/roms/quiver/GAME/Demon_s_Souls_PS3/launcher_data/DemonsSoulsRecomp/DemonsSouls/settings.ini
 preload_file=PS3_DemonsSouls.ini
 
-setting_file2=/userdata/system/configs/Quiver/data/DemonsSoulsRecomp/setup-folder.txt
+setting_file2=/userdata/roms/quiver/GAME/Demon_s_Souls_PS3/launcher_data/DemonsSoulsRecomp/setup-folder.txt
 preload_file2=PS3_DemonsSouls_pathfolder.ini
 
 [Roms]

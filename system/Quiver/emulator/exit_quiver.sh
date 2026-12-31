@@ -4,7 +4,7 @@ LOG="/userdata/system/Quiver/exit_quiver.log"
 LOG_DIR="/userdata/system/Quiver"
 PROFILES_DIR="/userdata/system/Quiver/systemprofils"
 KEYS_DIR="/userdata/system/Quiver/systemkeys"
-APPS_DIR="/userdata/system/Quiver/emulator/Apps"
+APPS_DIR="/userdata/roms/quiver/Apps/Ports"
 INSTALLS_JSON="/userdata/system/configs/Quiver/data/com.quiverlauncher.app/installs.json"
 PROFILE_INDEX_JSON="/userdata/system/configs/Quiver/data/com.quiverlauncher.app/profile-index.json"
 ROM_DIR="/userdata/roms/quiver"
@@ -475,6 +475,21 @@ valid_folder() {
     return 0
 }
 
+find_app_folder() {
+    found_app=""
+    valid_folder "$1" || return 2
+    for candidate in "$APPS_DIR"/*/"$1"; do
+        [ -d "$candidate" ] || continue
+        if [ -n "$found_app" ]; then
+            echo "[ANOMALIE] Application présente dans plusieurs consoles : $1" >&2
+            found_app=""
+            return 2
+        fi
+        found_app="$candidate"
+    done
+    [ -n "$found_app" ]
+}
+
 # Retourne 0 si deux chemins sont identiques ou imbriqués (dans un sens ou l'autre).
 paths_overlap() {
     po_a="${1%/}"
@@ -942,9 +957,11 @@ cleanup_orphan() {
 
     # Reconfirmer que le launcher est toujours absent avant de supprimer le profil.
     co_folder=$(get_ini_value "$co_profile" "Game" "Folder")
-    if ! valid_folder "$co_folder" || [ -d "$APPS_DIR/$co_folder" ]; then
+    if find_app_folder "$co_folder"; then
         echo "[INFO] Application present or folder invalid; cleanup cancelled: $co_name"
         return 1
+    else
+        [ "$?" -eq 1 ] || return 1
     fi
 
     if [ "$DRY_RUN" = "1" ]; then
@@ -952,9 +969,11 @@ cleanup_orphan() {
         return 0
     fi
 
-    if [ -d "$APPS_DIR/$co_folder" ]; then
+    if find_app_folder "$co_folder"; then
         echo "[INFO] Application reappeared during cleanup; keeping ROM profile: $co_name"
         return 1
+    else
+        [ "$?" -eq 1 ] || return 1
     fi
     if [ -L "$co_profile" ] || [ ! -f "$co_profile" ] \
         || [ "$(realpath "$co_profile" 2>/dev/null)" != "$co_profile_real" ]; then
@@ -1047,11 +1066,11 @@ while IFS= read -r profile; do
         continue
     fi
 
-    app_path="$APPS_DIR/$folder"
-    if [ ! -d "$app_path" ]; then
+    if ! find_app_folder "$folder"; then
         ignored_profiles=$((ignored_profiles + 1))
         continue
     fi
+    app_path="$found_app"
 
     # Lecture des trois répertoires dans [Roms]
     game_directory=$(get_ini_value "$profile" "Roms" "game_directory")
@@ -1254,7 +1273,7 @@ echo "[INFO] Vérification des profils installés dans $ROM_DIR"
 # Garde-fou : un dossier Apps sans aucune application est suspect
 # (montage absent, erreur...) : on ne supprime rien.
 apps_count=0
-for app_dir in "$APPS_DIR"/*/; do
+for app_dir in "$APPS_DIR"/*/*/; do
     [ -d "$app_dir" ] && apps_count=$((apps_count + 1))
 done
 
@@ -1293,7 +1312,14 @@ else
             continue
         fi
 
-        if [ ! -d "$APPS_DIR/$folder" ]; then
+        if find_app_folder "$folder"; then
+            :
+        else
+            find_status=$?
+            if [ "$find_status" -ne 1 ]; then
+                echo "[ANOMALIE] Recherche d'application ambiguë, profil conservé : $profile_name"
+                continue
+            fi
             ORPHANS="${ORPHANS}${rom_profile}
 "
             ORPHAN_COUNT=$((ORPHAN_COUNT + 1))

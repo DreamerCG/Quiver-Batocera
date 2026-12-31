@@ -3,7 +3,7 @@ name=Matterfall
 Folder=Matterfall-MatterfallPCPort
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/Matterfall-MatterfallPCPort
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/Matterfall-MatterfallPCPort
 clearcache=true
 path_cache=user/cache
 executable=Matterfall Launcher.exe
@@ -11,7 +11,7 @@ args= --play
 mode=wine
 
 [Config]
-setting_file=/userdata/system/Quiver/emulator/Apps/Matterfall-MatterfallPCPort/matterfall.ini
+setting_file=/userdata/roms/quiver/Apps/Ports/PlayStation 4/Matterfall-MatterfallPCPort/matterfall.ini
 preload_file=CUSA02475_Matterfall_Wine.json
 
 [Roms]

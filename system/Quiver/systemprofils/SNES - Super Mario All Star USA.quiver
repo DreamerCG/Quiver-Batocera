@@ -3,12 +3,12 @@ name=Super Mario All Star USA
 Folder=SuperMarioAllStars
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/SuperMarioAllStars
+path=/userdata/roms/quiver/Apps/Ports/Super Nintendo Entertainment System/SuperMarioAllStars
 executable=SuperMarioAllStars-Linux-x86_64.AppImage
 args= --play
 
 [Config]
-setting_file=/userdata/system/configs/Quiver/data/SuperMarioAllStars/rompath.txt
+setting_file=/userdata/roms/quiver/GAME/SNES - Super Mario All Star USA/launcher_data/SuperMarioAllStars/rompath.txt
 preload_file=SNES_SMBALLSTARUSA.json
 
 [Roms]

@@ -81,7 +81,7 @@
     "graphicsPreset": "high"
   },
   "installRoot": "/userdata/roms/quiver/GAME/NGC - Super Mario Sunshine/repo",
-  "saveDirectory": "/userdata/system/configs/Quiver/data/sms-port/card-a",
+  "saveDirectory": "/userdata/roms/quiver/GAME/NGC - Super Mario Sunshine/launcher_data/sms-port/card-a",
   "previousInstall": null,
   "completedSetup": true,
   "gameSource": null,

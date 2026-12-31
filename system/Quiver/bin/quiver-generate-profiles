@@ -28,8 +28,102 @@ IGNORED_FILE_PATTERNS = (
 )
 
 
-def slug(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._-") or "launcher"
+CONSOLE_LABELS = {
+    "arcade": "Arcade", "gcn": "NGC", "gamecube": "NGC", "switch": "Switch",
+    "switch2": "Switch2", "x360": "X360", "xbox": "Xbox", "xbox360": "X360",
+    "nintendo switch": "Switch", "nintendo switch 2": "Switch2",
+    "playstation": "PS1", "playstation 3": "PS3", "playstation 4": "PS4",
+    "super nintendo entertainment system": "SNES", "xbox 360": "X360",
+}
+DEFAULT_CONSOLE_LABEL = "PC"
+
+PROFILE_HELP = """\
+# =====================================================================
+# AIDE - EXPLICATION DES OPTIONS
+# =====================================================================
+# Pour activer une option : retirer le "#" devant la ligne "#option=...",
+# puis adapter la valeur. Les valeurs commentées sont des exemples.
+#
+# [Game]
+# name             Nom du jeu (sert aussi à nommer le préfixe Wine).
+# Folder           Nom du dossier du launcher dans roms/quiver/Apps/Ports.
+# mode             auto (défaut), wine ou native. "auto" choisit Wine
+#                  pour les fichiers .exe et .bat.
+# runner           Runner Wine, ex. wine-proton. Prioritaire sur l'option
+#                  "WINE RUNNER" d'EmulationStation.
+#
+# [Launcher]
+# path             Dossier du launcher.
+# executable       Fichier à lancer (absolu ou relatif au dossier de travail,
+#                  joker * accepté).
+# working_directory  Dossier de travail (défaut : path).
+# args             Arguments, ex. --play.
+# command          Commande complète, utilisée seulement sans "executable".
+# env              Variables d'environnement : VAR1=a VAR2="b c".
+#                  args est ignoré si l'option "Launcher" d'ES est On.
+#                  L'adaptateur Zenity est disponible par défaut sans env.
+# joystick_mouse   on/off : souris pilotée au stick gauche, clics avec A/B.
+# joystick_mouse_speed  Vitesse du pointeur (défaut : 14).
+# hide_mouse       on/off : masque le curseur.
+# clearcache       true/false : vide le cache avant chaque lancement.
+# path_cache       Cache à vider, relatif à path et nommé "cache"
+#                  (défaut : cache).
+#
+# [Config]
+# setting_file     Fichier de configuration du launcher. Un chemin relatif part
+#                  de drive_c du préfixe (Wine) ou du dossier de travail.
+# preload_file     Fichier de Quiver/preload copié vers setting_file
+#                  uniquement si celui-ci n'existe pas.
+# setting_file2    Second fichier de configuration.
+# preload_file2    Modèle copié vers setting_file2.
+#
+# [Roms]
+# game_directory   Dossier des jeux (sous roms/quiver/GAME).
+#                  Son sous-dossier launcher_data sert de XDG_DATA_HOME.
+#                  Si absent, XDG_DATA_HOME utilise configs/Quiver/data.
+# dlc_directory    Dossier des DLC (sous roms/quiver/DLC).
+# mods_directory   Dossier des mods (sous roms/quiver/MODS).
+# saves_directory  Dossier des sauvegardes (sous saves/quiver), créé seulement
+#                  avec saves_symlink_target.
+#
+# [Command] : liens entre le launcher et les dossiers de [Roms]
+# game_symlink_target   game_directory : crée le lien vers ce dossier.
+# game_symlink_name     Emplacement du lien, relatif au launcher ou absolu
+#                       (défaut : game).
+# dlc_symlink_target / dlc_symlink_name      Idem pour les DLC (défaut : dlc).
+#                       Attention : un dossier DLC existant à cet emplacement
+#                       est supprimé avant la création du lien.
+# mods_symlink_target / mods_symlink_name    Idem pour les mods (défaut : mods).
+# saves_symlink_target / saves_symlink_name  Idem pour les sauvegardes
+#                       (défaut : saves).
+#
+# [Prelaunch]
+# command          Commande exécutée avant le premier lancement réussi.
+# marker           Fichier témoin empêchant de la relancer. Un chemin relatif
+#                  part de game_directory (défaut : quiver.marker).
+#
+# [Symlink] : liens personnalisés (link1, link2, link3...)
+# linkN_source       Dossier réel (chemin absolu, créé si absent).
+# linkN_destination  Emplacement du lien, relatif au launcher ou absolu.
+"""
+
+
+def console_label(console: str | None) -> str:
+    key = (console or "").strip().casefold()
+    if not key:
+        return DEFAULT_CONSOLE_LABEL
+    return CONSOLE_LABELS.get(key, key.upper())
+
+
+def profile_stem(display_name: str, console: str | None = None) -> str:
+    """Return "[Console] Game name", safe to use as a file or directory name."""
+    label = console_label(console)
+    name = re.sub(rf"[\[(]\s*{re.escape(label)}\s*[\])]", " ", display_name, flags=re.IGNORECASE)
+    name = re.sub(r"\s*:\s*", " - ", name)
+    name = re.sub(r'[\\/*?"<>|\x00-\x1f]', " ", name)
+    name = re.sub(r"\.(?=\s|$)", "", name)
+    name = re.sub(r"\s+", " ", name).strip(" .") or "launcher"
+    return f"[{label}] {name}"
 
 
 def executable_pattern(path: Path) -> str:
@@ -76,9 +170,8 @@ def read_catalog_names(catalog_file: Path) -> dict[str, tuple[str, str | None]]:
             if not isinstance(console, str) or not console.strip():
                 consoles = item.get("consoles")
                 console = consoles[0] if isinstance(consoles, list) and consoles and isinstance(consoles[0], str) else None
-            console_labels = {"ps4": "PS4", "gcn": "NGC", "pc": "PC"}
-            console_label = console_labels.get(console.casefold(), console.upper()) if isinstance(console, str) and console.strip() else None
-            names[folder_name.casefold()] = (friendly_name.strip(), console_label)
+            label = console_label(console) if isinstance(console, str) and console.strip() else None
+            names[folder_name.casefold()] = (friendly_name.strip(), label)
     return names
 
 
@@ -116,6 +209,13 @@ def discover_launchers(apps_dir: Path) -> list[tuple[Path, str]]:
     return [(chosen.parent, chosen.name)]
 
 
+def rom_folder_name(stem: str) -> str:
+    """Turn "[Console] Game name" into "Console - Game name" (no brackets in folders)."""
+    label, name = stem[1:].split("] ", 1)
+    name = re.sub(r"\s+", " ", re.sub(r"[\[\]]", " ", name)).strip()
+    return f"{label} - {name}"
+
+
 def make_profile(
     app_dir: Path,
     workdir: Path,
@@ -127,33 +227,62 @@ def make_profile(
     display_name = friendly_name or re.sub(r"\s+", " ", re.sub(r"[_-]+", " ", app_name)).strip() or app_name
     if console and not re.search(rf"\b{re.escape(console)}\b", display_name, re.IGNORECASE):
         display_name = f"{display_name} ({console})"
-    profile_name = f"{slug(display_name)}.quiver"
-    is_windows = Path(executable).suffix.casefold() == ".exe"
+    stem = profile_stem(display_name, console)
+    rom_folder = rom_folder_name(stem)
+    mode = "mode=wine" if Path(executable).suffix.casefold() == ".exe" else "#mode=auto"
     executable = executable_pattern(Path(executable))
-    content = (
-        "[Game]\n"
-        f"name={display_name}\n"
-        f"Folder={app_name}\n\n"
-        "[Launcher]\n"
-        f"path={workdir}\n"
-        f"executable={executable}\n"
-        "args= --play\n"
-        "env=\n"
-    )
-    if is_windows:
-        content += "mode=wine\n"
-    rom_folder = slug(display_name)
-    content += (
-        "\n[Config]\n"
-        "setting_file=\n"
-        "preload_file=\n\n"
-        "[Roms]\n"
-        f"game_directory=/userdata/roms/quiver/GAME/{rom_folder}\n"
-        f"dlc_directory=/userdata/roms/quiver/DLC/{rom_folder}\n"
-        f"mods_directory=/userdata/roms/quiver/MODS/{rom_folder}\n"
-        f"saves_directory=/userdata/saves/quiver/{rom_folder}\n"
-    )
-    return profile_name, content
+    content = f"""\
+[Game]
+name={display_name}
+Folder={app_name}
+{mode}
+#runner=wine-proton
+
+[Launcher]
+path={workdir}
+executable={executable}
+#working_directory={workdir}
+args= --play
+#command=
+#env=VARIABLE=valeur
+#joystick_mouse=off
+#joystick_mouse_speed=14
+#hide_mouse=off
+#clearcache=false
+#path_cache=cache
+
+[Config]
+#setting_file=/userdata/roms/quiver/GAME/{rom_folder}/launcher_data/launcher/settings.json
+#preload_file=settings.json
+#setting_file2=
+#preload_file2=
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/{rom_folder}
+dlc_directory=/userdata/roms/quiver/DLC/{rom_folder}
+mods_directory=/userdata/roms/quiver/MODS/{rom_folder}
+saves_directory=/userdata/saves/quiver/{rom_folder}
+
+[Command]
+#game_symlink_target=game_directory
+#game_symlink_name=game
+#dlc_symlink_target=dlc_directory
+#dlc_symlink_name=dlc
+#mods_symlink_target=mods_directory
+#mods_symlink_name=mods
+#saves_symlink_target=saves_directory
+#saves_symlink_name=saves
+
+[Prelaunch]
+#command=/bin/bash /chemin/vers/script.sh
+#marker=quiver.marker
+
+[Symlink]
+#link1_source=/userdata/roms/quiver/GAME/{rom_folder}
+#link1_destination=assets/game
+
+{PROFILE_HELP}"""
+    return f"{stem}.quiver", content
 
 
 def existing_profile_references(profiles_dir: Path) -> dict[str, Path]:
@@ -190,12 +319,22 @@ def main() -> int:
         apps_dir = read_apps_path(args.config)
         if not apps_dir.is_dir():
             raise ValueError(f"Dossier des applications introuvable : {apps_dir}")
+        ports_dir = apps_dir / "Ports"
+        if not ports_dir.is_dir():
+            raise ValueError(f"Dossier des ports introuvable : {ports_dir}")
         profiles_dir = args.profiles
         catalog_names = read_catalog_names(args.catalog)
         created = 0
         existing = existing_profile_references(profiles_dir)
         skipped = 0
-        for app_dir in sorted((p for p in apps_dir.iterdir() if p.is_dir()), key=lambda p: p.name.casefold()):
+        app_dirs = (
+            (console_dir, app_dir)
+            for console_dir in sorted(ports_dir.iterdir(), key=lambda p: p.name.casefold())
+            if console_dir.is_dir() and not console_dir.name.startswith(".")
+            for app_dir in sorted(console_dir.iterdir(), key=lambda p: p.name.casefold())
+            if app_dir.is_dir()
+        )
+        for console_dir, app_dir in app_dirs:
             if app_dir.name.startswith("."):
                 print(f"[ignoré] {app_dir} : dossier caché ou temporaire")
                 skipped += 1
@@ -204,7 +343,7 @@ def main() -> int:
                 print(f"[ignoré] {app_dir} : dossier du launcher Quiver")
                 skipped += 1
                 continue
-            matches = discover_launchers(apps_dir / app_dir.name)
+            matches = discover_launchers(app_dir)
             if not matches:
                 print(f"[ignoré] {app_dir} : aucun exécutable reconnu")
                 skipped += 1
@@ -212,6 +351,7 @@ def main() -> int:
             workdir, executable = matches[0]
             catalog_entry = catalog_names.get(app_dir.name.casefold())
             friendly_name, console = catalog_entry if catalog_entry else (None, None)
+            console = console or console_label(console_dir.name)
             filename, content = make_profile(app_dir, workdir, executable, friendly_name, console)
             target = profiles_dir / filename
             profile = existing.get(app_dir.name.casefold())
@@ -226,6 +366,7 @@ def main() -> int:
             else:
                 profiles_dir.mkdir(parents=True, exist_ok=True)
                 target.write_text(content, encoding="utf-8")
+                existing[app_dir.name.casefold()] = target
                 print(f"[créé] {target} ({'Wine' if Path(executable).suffix.casefold() == '.exe' else 'Linux'})")
                 created += 1
         if args.dry_run:

@@ -3,7 +3,7 @@ name=Lost Odyssey (X360)
 Folder=LostOdyssey-LostOdysseyRecompiled
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/LostOdyssey-LostOdysseyRecompiled
+path=/userdata/roms/quiver/Apps/Ports/Xbox 360/LostOdyssey-LostOdysseyRecompiled
 executable=LostOdysseyRecomp-linux-x64.AppImage
 args= --play
 
@@ -22,6 +22,6 @@ saves_directory=/userdata/saves/quiver/X360 - Lost Odyssey
 
 [Command]
 mods_symlink_target=mods_directory
-mods_symlink_name=/userdata/system/configs/Quiver/data/lost-odyssey-recomp/mods/
+mods_symlink_name=/userdata/roms/quiver/GAME/X360 - Lost Odyssey/launcher_data/lost-odyssey-recomp/mods/
 saves_symlink_target=saves_directory
-saves_symlink_name=/userdata/system/configs/Quiver/data/lost-odyssey-recomp/save
+saves_symlink_name=/userdata/roms/quiver/GAME/X360 - Lost Odyssey/launcher_data/lost-odyssey-recomp/save

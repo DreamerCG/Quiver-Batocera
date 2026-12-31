@@ -3,7 +3,7 @@ name=Bloodborne
 Folder=Bloodborne-BloodborneForLinux
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/Bloodborne-BloodborneForLinux
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/Bloodborne-BloodborneForLinux
 executable=Bloodborne-bbport-x86_64.AppImage
 args= --play
 

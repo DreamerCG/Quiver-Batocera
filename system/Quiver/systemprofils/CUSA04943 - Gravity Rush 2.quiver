@@ -3,7 +3,7 @@ name=Gravity Rush 2
 Folder=GravityRush2-GravityRush2NativePortForPC
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/GravityRush2-GravityRush2NativePortForPC
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/GravityRush2-GravityRush2NativePortForPC
 executable=Gravity Rush 2 (classic).exe
 args= --play
 mode=wine

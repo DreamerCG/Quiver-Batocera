@@ -3,7 +3,7 @@ name=Infamous Second Son
 Folder=InFAMOUSSecondSon-IssPc
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/InFAMOUSSecondSon-IssPc
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/InFAMOUSSecondSon-IssPc
 executable=inFAMOUS Second Son (classic).exe
 args= --play
 mode=wine

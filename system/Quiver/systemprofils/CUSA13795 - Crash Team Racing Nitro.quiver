@@ -3,7 +3,7 @@ name=Crash Team Racing Nitro - Fueled
 Folder=CrashTeamRacingNitroFueled-CTRNitroFueledPC
 
 [Launcher]
-path=/userdata/system/Quiver/emulator/Apps/CrashTeamRacingNitroFueled-CTRNitroFueledPC
+path=/userdata/roms/quiver/Apps/Ports/PlayStation 4/CrashTeamRacingNitroFueled-CTRNitroFueledPC
 executable=SacredFire-x86_64.AppImage
 args= --play
 

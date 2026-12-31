@@ -3,10 +3,11 @@
   "autoUpdates": true,
   "copyFoldersAsked": true,
   "dismissedAnnouncements": [
-    "s17f1mqkjhzazgd6x682wqzvxn8gpfde"
+    "s174px0hekzkn27cksvq91axvd8k9mqq"
   ],
   "fullscreen": true,
   "groupBy": "console",
+  "groupByConsole": true,
   "language": "fr",
   "launched": true,
   "library": {
@@ -18,10 +19,13 @@
   },
   "oldInstallsChecked": true,
   "oldLibraryNoticeSeen": true,
+  "preferredInstallFormat": "appimage",
   "setupDone": true,
   "systemTitleBar": false,
   "telemetryNoticeSeen": true,
   "telemetryOff": true,
   "theme": "dark",
-  "tvMode": "off"
+  "topBarHome": "full",
+  "tvMode": "on",
+  "windowButtonsFullscreenOff": true
 }
