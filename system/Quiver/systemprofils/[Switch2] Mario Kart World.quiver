@@ -17,3 +17,7 @@ game_directory=/userdata/roms/quiver/GAME/Switch2 - Mario Kart World
 dlc_directory=/userdata/roms/quiver/DLC/Switch2 - Mario Kart World
 mods_directory=/userdata/roms/quiver/MODS/Switch2 - Mario Kart World
 saves_directory=/userdata/saves/quiver/Switch2 - Mario Kart World
+
+[Symlink]
+link1_source=/userdata/saves/quiver/Switch2 - Mario Kart World
+link1_destination=/userdata/roms/quiver/GAME/Switch2 - Mario Kart World/profile
