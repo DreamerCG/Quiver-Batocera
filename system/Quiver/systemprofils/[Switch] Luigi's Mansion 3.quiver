@@ -1,0 +1,19 @@
+[Game]
+name=Luigi's Mansion 3 (Switch)
+Folder=LuigisMansion3-HotelLuigi
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/LuigisMansion3-HotelLuigi
+executable=Hotel-Luigi-x86_64.AppImage
+args= --play
+env=HL_DATA="/userdata/roms/quiver/GAME/Switch - Luigi's Mansion 3"
+
+[Config]
+setting_file=/userdata/system/configs/Quiver/data/hotel-luigi/config/graphics.ini
+preload_file=Switch_Luigis_Mansion_3.ini
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Switch - Luigi's Mansion 3
+dlc_directory=/userdata/roms/quiver/DLC/Switch - Luigi's Mansion 3
+mods_directory=/userdata/roms/quiver/MODS/Switch - Luigi's Mansion 3
+saves_directory=/userdata/saves/quiver/Switch - Luigi's Mansion 3
