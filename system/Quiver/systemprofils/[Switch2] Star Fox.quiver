@@ -1,0 +1,25 @@
+[Game]
+name=Star Fox (Switch2)
+Folder=StarFox-SpaceAnimalsRecomp
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/StarFox-SpaceAnimalsRecomp
+executable=SpaceAnimalsRecomp-x86_64.AppImage
+args= --play
+env=
+
+[Config]
+setting_file=
+preload_file=
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Switch2 - Star Fox
+dlc_directory=/userdata/roms/quiver/DLC/Switch2 - Star Fox
+mods_directory=/userdata/roms/quiver/MODS/Switch2 - Star Fox
+saves_directory=/userdata/saves/quiver/Switch2 - Star Fox
+
+[Symlink]
+link1_source=/userdata/roms/quiver/GAME/Switch2 - Star Fox/app
+link1_destination=/userdata/system/configs/Quiver/data/SpaceAnimalsRecomp/app
+link2_source=/userdata/saves/quiver/Switch2 - Star Fox
+link2_destination=/userdata/system/configs/Quiver/data/SpaceAnimalsRecomp/save
