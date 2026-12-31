@@ -1,0 +1,19 @@
+[Game]
+name=Mario Kart World (Switch2)
+Folder=MarioKartWorld-MkwRecomp
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/MarioKartWorld-MkwRecomp
+executable=mkw-recomp-x86_64.AppImage
+args= --play
+env=
+
+[Config]
+setting_file=/userdata/system/configs/Quiver/data/mkw-recomp/mkw.ini
+preload_file=Switch2_Mario_Kart_World.ini
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Switch2 - Mario Kart World
+dlc_directory=/userdata/roms/quiver/DLC/Switch2 - Mario Kart World
+mods_directory=/userdata/roms/quiver/MODS/Switch2 - Mario Kart World
+saves_directory=/userdata/saves/quiver/Switch2 - Mario Kart World
