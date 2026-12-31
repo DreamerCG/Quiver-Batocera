@@ -510,6 +510,9 @@ class QuiverGenerator(Generator):
                         raise ValueError(
                             f"variable d'environnement invalide : {assignment!r}"
                         )
+                    if key == "PATH":
+                        value = value.replace("${PATH}", env.get("PATH", ""))
+                        value = value.replace("$PATH", env.get("PATH", ""))
                     env[key] = value
                     env_log[key] = value
             except ValueError as error:
