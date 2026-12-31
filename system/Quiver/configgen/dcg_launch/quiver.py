@@ -16,6 +16,7 @@ from batocera_launch.command import Command
 from batocera_launch.emulator import Emulator
 from batocera_launch.types import HotkeysContext
 from quiver_cache import clear_game_cache
+from quiver_zenity import enable_zenity_compat
 
 _logger = logging.getLogger(__name__)
 
@@ -540,7 +541,9 @@ class Quiver(Emulator):
 
         # Préparer la commande selon le type de jeu.
         env = os.environ.copy()
-        if not launcher_is_on and environment:
+        enable_zenity_compat(env)
+        env_log = {}
+        if environment:
             try:
                 for assignment in shlex.split(environment):
                     key, separator, value = assignment.partition("=")
@@ -549,6 +552,7 @@ class Quiver(Emulator):
                             f"variable d'environnement invalide : {assignment!r}"
                         )
                     env[key] = value
+                    env_log[key] = value
             except ValueError as error:
                 raise RuntimeError(
                     f"{name} : champ ENV mal formé dans {rom}: {error}"
@@ -667,10 +671,6 @@ class Quiver(Emulator):
             f"[Quiver] arguments du jeu={app_args!r}, commande complète={command!r}",
             file=sys.stderr,
             flush=True,
-        )
-        env_log = (
-            dict(item.split("=", 1) for item in shlex.split(environment) if "=" in item)
-            if not launcher_is_on else {}
         )
         print(
             f"[Quiver] variables d'environnement ENV={env_log!r}",

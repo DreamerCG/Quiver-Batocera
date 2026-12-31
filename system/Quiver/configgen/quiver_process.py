@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -10,6 +11,48 @@ import time
 from pathlib import Path
 
 PID_FILE = Path("/userdata/system/configs/Quiver/active-game.pid")
+
+
+def _stop_portal(process: subprocess.Popen | None) -> None:
+    if process is None:
+        return
+    if process.poll() is None:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    try:
+        process.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+    if process.stdout is not None:
+        process.stdout.close()
+
+
+def _start_portal() -> subprocess.Popen | None:
+    script = Path(__file__).with_name("quiver_file_portal.py")
+    process = subprocess.Popen(
+        [sys.executable, str(script)], stdout=subprocess.PIPE,
+        text=True, start_new_session=True,
+    )
+    try:
+        if process.stdout is None or not select.select([process.stdout], [], [], 10)[0]:
+            raise RuntimeError("démarrage du relais de fichiers expiré")
+        status = process.stdout.readline().strip()
+        if status == "existing":
+            if process.wait(timeout=2) != 0:
+                raise RuntimeError("échec de vérification du portail existant")
+            process.stdout.close()
+            print("[Quiver Portal] portail existant utilisé", file=sys.stderr, flush=True)
+            return None
+        if status != "ready" or process.poll() is not None:
+            raise RuntimeError(f"démarrage du relais de fichiers impossible : {status!r}")
+        print("[Quiver Portal] relais de fichiers démarré", file=sys.stderr, flush=True)
+        return process
+    except BaseException:
+        _stop_portal(process)
+        raise
 
 
 def _raise_interrupted(_signum: int, _frame) -> None:
@@ -94,7 +137,17 @@ def main() -> int:
         file=sys.stderr,
         flush=True,
     )
-    process = subprocess.Popen(command, start_new_session=True)
+    portal_process = None
+    if os.environ.get("QUIVER_FILE_DIALOG_PORTAL") == "1":
+        try:
+            portal_process = _start_portal()
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            print(f"[Quiver Portal] relais indisponible : {error}", file=sys.stderr, flush=True)
+    try:
+        process = subprocess.Popen(command, start_new_session=True)
+    except BaseException:
+        _stop_portal(portal_process)
+        raise
     mouse_process = None
     if os.environ.get("QUIVER_JOYSTICK_MOUSE") == "1":
         mouse_script = Path(__file__).with_name("quiver_mouse.py")
@@ -176,6 +229,7 @@ def main() -> int:
         process.wait()
         raise
     finally:
+        _stop_portal(portal_process)
         if mouse_process is not None:
             if mouse_process.poll() is None:
                 mouse_process.terminate()

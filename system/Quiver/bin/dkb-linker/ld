@@ -1,0 +1,18 @@
+#!/bin/sh
+
+compiler=$(readlink "/proc/$PPID/exe") || {
+    echo "dkb-linker: impossible d'identifier le compilateur parent" >&2
+    exit 1
+}
+case "$compiler" in
+    */llvm/bin/clang-*) linker="${compiler%/*}/ld.lld" ;;
+    *)
+        echo "dkb-linker: compilateur inattendu : $compiler" >&2
+        exit 1
+        ;;
+esac
+if [ ! -x "$linker" ]; then
+    echo "dkb-linker: editeur de liens introuvable : $linker" >&2
+    exit 1
+fi
+exec "$linker" "$@"

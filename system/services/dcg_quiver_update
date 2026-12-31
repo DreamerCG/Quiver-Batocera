@@ -6,8 +6,30 @@ VERSION_FILE="/userdata/system/Quiver/VERSION"
 LAUNCHER_UPDATER="/userdata/system/Quiver/bin/quiver-update-launcher"
 LOG="/userdata/system/logs/quiver_update.log"
 BATOCERA_CONF="/userdata/system/batocera.conf"
+DESKTOP_SOURCE="/userdata/system/Quiver/quiver-profile-editor.desktop"
+DESKTOP_DIR="/usr/share/applications"
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+
+copy_desktop_entry() {
+    if [ ! -f "$DESKTOP_SOURCE" ]; then
+        log "éditeur desktop absent, copie reportée : $DESKTOP_SOURCE"
+        return 0
+    fi
+    if ! mkdir -p "$DESKTOP_DIR"; then
+        log "ERREUR : impossible de créer $DESKTOP_DIR"
+        return 1
+    fi
+    if ! cp -f "$DESKTOP_SOURCE" "$DESKTOP_DIR/"; then
+        log "ERREUR : impossible de copier l'éditeur desktop"
+        return 1
+    fi
+    if ! chmod 644 "$DESKTOP_DIR/quiver-profile-editor.desktop"; then
+        log "ERREUR : impossible d'appliquer les permissions de l'éditeur desktop"
+        return 1
+    fi
+    log "éditeur desktop copié vers $DESKTOP_DIR"
+}
 
 version_gt() {
     [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]
@@ -16,6 +38,10 @@ version_gt() {
 check_update() (
     local remote="" local_v install_dir run_mode="${1:-interactive}"
     set -o pipefail
+
+    if ! copy_desktop_entry; then
+        return 1
+    fi
 
     run_logged() {
         if [ "$run_mode" = background ]; then
@@ -128,6 +154,9 @@ check_update() (
     if ! run_logged bash "$install_dir/install.sh"; then
         log "ERREUR : échec de l'installation"
         echo "Échec de l'installation. Consulte $LOG"
+        return 1
+    fi
+    if ! copy_desktop_entry; then
         return 1
     fi
     log "mise à jour terminée"

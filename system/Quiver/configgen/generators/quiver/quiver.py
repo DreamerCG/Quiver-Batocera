@@ -14,6 +14,7 @@ from configgen import Command
 from configgen.controller import generate_sdl_game_controller_config
 from configgen.generators.Generator import Generator
 from quiver_cache import clear_game_cache
+from quiver_zenity import enable_zenity_compat
 
 if TYPE_CHECKING:
     from configgen.types import HotkeysContext
@@ -499,7 +500,9 @@ class QuiverGenerator(Generator):
                 )
 
         env = os.environ.copy()
-        if not launcher_is_on and environment:
+        enable_zenity_compat(env)
+        env_log = {}
+        if environment:
             try:
                 for assignment in shlex.split(environment):
                     key, separator, value = assignment.partition("=")
@@ -508,6 +511,7 @@ class QuiverGenerator(Generator):
                             f"variable d'environnement invalide : {assignment!r}"
                         )
                     env[key] = value
+                    env_log[key] = value
             except ValueError as error:
                 raise RuntimeError(
                     f"{name} : champ ENV mal formé dans {rom}: {error}"
@@ -612,10 +616,6 @@ class QuiverGenerator(Generator):
             f"[Quiver] arguments du jeu={app_args!r}, commande complète={command!r}",
             file=sys.stderr,
             flush=True,
-        )
-        env_log = (
-            dict(item.split("=", 1) for item in shlex.split(environment) if "=" in item)
-            if not launcher_is_on else {}
         )
         print(
             f"[Quiver] variables d'environnement ENV={env_log!r}",

@@ -27,9 +27,39 @@ IGNORED_FILE_PATTERNS = (
     "createdump", "crashpad", "unins", "uninstall", "setup", "vcredist",
 )
 
+CONSOLE_LABELS = {
+    "arcade": "Arcade", "gcn": "NGC", "gamecube": "NGC", "switch": "Switch",
+    "switch2": "Switch2", "x360": "X360", "xbox": "Xbox", "xbox360": "X360",
+    "nintendo switch": "Switch", "nintendo switch 2": "Switch2",
+    "playstation": "PS1", "playstation 3": "PS3", "playstation 4": "PS4",
+    "super nintendo entertainment system": "SNES", "xbox 360": "X360",
+}
+DEFAULT_CONSOLE_LABEL = "PC"
 
-def slug(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._-") or "launcher"
+
+def console_label(console: str | None) -> str:
+    key = (console or "").strip().casefold()
+    if not key:
+        return DEFAULT_CONSOLE_LABEL
+    return CONSOLE_LABELS.get(key, key.upper())
+
+
+def profile_stem(display_name: str, console: str | None = None) -> str:
+    """Return "[Console] Game name", safe to use as a profile filename."""
+    label = console_label(console)
+    name = re.sub(rf"[\[(]\s*{re.escape(label)}\s*[\])]", " ", display_name, flags=re.IGNORECASE)
+    name = re.sub(r"\s*:\s*", " - ", name)
+    name = re.sub(r'[\\/*?"<>|\x00-\x1f]', " ", name)
+    name = re.sub(r"\.(?=\s|$)", "", name)
+    name = re.sub(r"\s+", " ", name).strip(" .") or "launcher"
+    return f"[{label}] {name}"
+
+
+def rom_folder_name(stem: str) -> str:
+    """Turn "[Console] Game name" into "Console - Game name"."""
+    label, name = stem[1:].split("] ", 1)
+    name = re.sub(r"\s+", " ", re.sub(r"[\[\]]", " ", name)).strip()
+    return f"{label} - {name}"
 
 
 def executable_pattern(path: Path) -> str:
@@ -76,9 +106,8 @@ def read_catalog_names(catalog_file: Path) -> dict[str, tuple[str, str | None]]:
             if not isinstance(console, str) or not console.strip():
                 consoles = item.get("consoles")
                 console = consoles[0] if isinstance(consoles, list) and consoles and isinstance(consoles[0], str) else None
-            console_labels = {"ps4": "PS4", "gcn": "NGC", "pc": "PC"}
-            console_label = console_labels.get(console.casefold(), console.upper()) if isinstance(console, str) and console.strip() else None
-            names[folder_name.casefold()] = (friendly_name.strip(), console_label)
+            label = console_label(console) if isinstance(console, str) and console.strip() else None
+            names[folder_name.casefold()] = (friendly_name.strip(), label)
     return names
 
 
@@ -127,7 +156,8 @@ def make_profile(
     display_name = friendly_name or re.sub(r"\s+", " ", re.sub(r"[_-]+", " ", app_name)).strip() or app_name
     if console and not re.search(rf"\b{re.escape(console)}\b", display_name, re.IGNORECASE):
         display_name = f"{display_name} ({console})"
-    profile_name = f"{slug(display_name)}.quiver"
+    stem = profile_stem(display_name, console)
+    profile_name = f"{stem}.quiver"
     is_windows = Path(executable).suffix.casefold() == ".exe"
     executable = executable_pattern(Path(executable))
     content = (
@@ -142,7 +172,7 @@ def make_profile(
     )
     if is_windows:
         content += "mode=wine\n"
-    rom_folder = slug(display_name)
+    rom_folder = rom_folder_name(stem)
     content += (
         "\n[Config]\n"
         "setting_file=\n"
