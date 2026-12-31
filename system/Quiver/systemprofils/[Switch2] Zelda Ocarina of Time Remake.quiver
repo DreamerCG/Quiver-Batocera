@@ -1,0 +1,25 @@
+[Game]
+name=Zelda Ocarina of Time Remake (Switch2)
+Folder=LongshotLauncher-LongshotLauncher
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/LongshotLauncher-LongshotLauncher
+executable=LongshotLauncher-linux-x64.AppImage
+args= --play
+env=
+
+[Config]
+setting_file=
+preload_file=
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Switch2 - Zelda Ocarina of Time Remake
+dlc_directory=/userdata/roms/quiver/DLC/Switch2 - Zelda Ocarina of Time Remake
+mods_directory=/userdata/roms/quiver/MODS/Switch2 - Zelda Ocarina of Time Remake
+saves_directory=/userdata/saves/quiver/Switch2 - Zelda Ocarina of Time Remake
+
+[Symlink]
+link1_source=/userdata/roms/quiver/GAME/Switch2 - Zelda Ocarina of Time Remake/Longshot
+link1_destination=/userdata/system/configs/Quiver/data/longshot
+link2_source=/userdata/saves/quiver/Switch2 - Zelda Ocarina of Time Remake
+link2_destination=/userdata/roms/quiver/GAME/Switch2 - Zelda Ocarina of Time Remake/profiles/default/saves
