@@ -1,0 +1,19 @@
+[Game]
+name=Metal Slug (Arcade)
+Folder=MetalSlug-GunRun
+
+[Launcher]
+path=/userdata/system/Quiver/emulator/Apps/MetalSlug-GunRun
+executable=gunrun.sh
+args=
+env=
+
+[Config]
+setting_file=/userdata/system/Quiver/emulator/Apps/MetalSlug-GunRun/user/GunRun/launcher.ini
+preload_file=Arcade_Metal_Slug.ini
+
+[Roms]
+game_directory=/userdata/roms/quiver/GAME/Arcade - Metal Slug
+dlc_directory=/userdata/roms/quiver/DLC/Arcade - Metal Slug
+mods_directory=/userdata/roms/quiver/MODS/Arcade - Metal Slug
+saves_directory=/userdata/saves/quiver/Arcade - Metal Slug

@@ -41,4 +41,6 @@ FF6-HD2D.quiver
 [Switch2] Donkey Kong Bananza.quiver
 [Switch2] Mario Kart World.quiver
 [Switch2] Star Fox.quiver
+[Switch2] Zelda Ocarina of Time Remake.quiver
 [Switch] Luigi's Mansion 3.quiver
+[Arcade] Metal Slug.quiver
