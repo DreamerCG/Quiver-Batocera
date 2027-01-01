@@ -6,6 +6,7 @@ Folder=LongshotLauncher-LongshotLauncher
 path=/userdata/system/Quiver/emulator/Apps/LongshotLauncher-LongshotLauncher
 executable=LongshotLauncher-linux-x64.AppImage
 args= --play
+force_if_missing=/userdata/roms/quiver/GAME/Switch2 - Zelda Ocarina of Time Remake/versions
 env=
 
 [Config]
