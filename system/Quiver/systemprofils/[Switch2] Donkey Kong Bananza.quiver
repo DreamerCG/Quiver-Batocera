@@ -5,8 +5,10 @@ Folder=DonkeyKongBananza-DKBRecomp
 [Launcher]
 path=/userdata/system/Quiver/emulator/Apps/DonkeyKongBananza-DKBRecomp
 executable=DKB-Setup-*+2a9f4ff0-x86_64.AppImage
-args= --play "/userdata/roms/quiver/GAME/Switch2 - Donkey Kong Bananza"
-env=PATH=/userdata/system/Quiver/bin/dkb-linker:$PATH DKB_PROFILE_DIR="/userdata/saves/quiver/Switch2 - Donkey Kong Bananza"
+args= --play "/userdata/roms/quiver/GAME/Switch2 - Donkey Kong Bananza/installation"
+launcher_args=--prepare --game bananza --nup "/userdata/roms/quiver/GAME/Switch2 - Donkey Kong Bananza/Donkey Kong Bananza (v3.2.0 & DLC).nup" --dest "/userdata/roms/quiver/GAME/Switch2 - Donkey Kong Bananza/installation"
+force_if_missing_file=/userdata/roms/quiver/GAME/Switch2 - Donkey Kong Bananza/installation/.dkb-setup-done
+env=PATH=/userdata/system/Quiver/bin/dkb-linker:$PATH LD_LIBRARY_PATH=/usr/lib DKB_PROFILE_DIR="/userdata/saves/quiver/Switch2 - Donkey Kong Bananza" QUIVER_DKB_PROGRESS=1
 
 [Config]
 setting_file=

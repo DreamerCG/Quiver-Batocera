@@ -125,6 +125,12 @@ def main() -> int:
     if not command:
         print("quiver_process.py: empty command", file=sys.stderr)
         return 2
+    if os.environ.get("QUIVER_DKB_PROGRESS") == "1" and "--prepare" in command:
+        command = [
+            sys.executable,
+            str(Path(__file__).with_name("quiver_dkb_progress.py")),
+            *command,
+        ]
 
     PID_FILE.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -143,6 +149,11 @@ def main() -> int:
             portal_process = _start_portal()
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             print(f"[Quiver Portal] relais indisponible : {error}", file=sys.stderr, flush=True)
+    print(
+        "[Quiver] ================= DEBUT LOG DU JEU / LAUNCHER =================",
+        file=sys.stderr,
+        flush=True,
+    )
     try:
         process = subprocess.Popen(command, start_new_session=True)
     except BaseException:
@@ -208,6 +219,11 @@ def main() -> int:
                 break
             time.sleep(0.25)
         return_code = process.wait()
+        print(
+            "[Quiver] ================== FIN LOG DU JEU / LAUNCHER ==================",
+            file=sys.stderr,
+            flush=True,
+        )
         print(
             f"[Quiver PID] fin pid_lanceur={process.pid} pid_jeu={tracked_pid} "
             f"code={return_code}",

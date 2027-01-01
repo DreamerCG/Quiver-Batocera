@@ -64,6 +64,16 @@ while [ "$remaining" -gt 0 ]; do
             shift
             remaining=$((remaining - 1))
             ;;
+        --no-cancel)
+            set -- "$@" --no-buttons
+            shift
+            remaining=$((remaining - 1))
+            ;;
+        --error)
+            set -- "$@" --image=dialog-error --button=OK:0
+            shift
+            remaining=$((remaining - 1))
+            ;;
         --attach)
             if [ "$remaining" -lt 2 ]; then
                 echo "zenity-compat: --attach nécessite une fenêtre" >&2

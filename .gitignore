@@ -1,3 +1,5 @@
 /backup-git/
-/tests/
+/tests/*
+!/tests/test_force_launcher.py
 system/Quiver/configgen/__pycache__/quiver_cache.cpython-314.pyc
+tests/test_force_launcher.py

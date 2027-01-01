@@ -16,6 +16,7 @@ from batocera_launch.command import Command
 from batocera_launch.emulator import Emulator
 from batocera_launch.types import HotkeysContext
 from quiver_cache import clear_game_cache
+from quiver_launcher import force_launcher_if_missing, log_launcher_status
 from quiver_zenity import enable_zenity_compat
 
 _logger = logging.getLogger(__name__)
@@ -277,6 +278,9 @@ class Quiver(Emulator):
             "Launcher", "args",
             fallback=parser.get("Game", "args", fallback="")
         ).strip()
+        launcher_arguments = parser.get(
+            "Launcher", "launcher_args", fallback=""
+        ).strip()
 
         environment = parser.get("Launcher", "env", fallback="").strip()
 
@@ -331,6 +335,7 @@ class Quiver(Emulator):
             ).strip()
 
             app_args = shlex.split(arguments)
+            launcher_app_args = shlex.split(launcher_arguments)
 
             launch_parts = (
                 shlex.split(launch_command) if launch_command else []
@@ -353,6 +358,8 @@ class Quiver(Emulator):
             raise RuntimeError(
                 f"{name} : dossier de travail introuvable : {workdir}"
             )
+
+        force_launcher = force_launcher_if_missing(parser, workdir)
 
         if not executable_name:
             raise RuntimeError(
@@ -515,15 +522,12 @@ class Quiver(Emulator):
             "LAUNCHER_QUIVER", "on"
         ).strip().lower()
 
-        launcher_is_on = _is_enabled(launcher_quiver)
-        print(
-            f"[Quiver] LAUNCHER_QUIVER={launcher_quiver!r}, actif={launcher_is_on}",
-            file=sys.stderr,
-            flush=True,
-        )
+        launcher_is_on = _is_enabled(launcher_quiver) or force_launcher
+        log_launcher_status(launcher_quiver, launcher_is_on, force_launcher)
 
+        normal_app_args = app_args
         if launcher_is_on:
-            app_args = []
+            app_args = launcher_app_args
 
         if hide_mouse:
             try:
@@ -534,7 +538,7 @@ class Quiver(Emulator):
                     error,
                 )
         elif (
-            _is_enabled(launcher_quiver)
+            launcher_is_on
             or rom.name.lower() == "quiver launcher.quiver"
         ):
             subprocess.run(["batocera-mouse", "show"], check=False)
@@ -560,6 +564,11 @@ class Quiver(Emulator):
                 raise RuntimeError(
                     f"{name} : champ ENV mal formé dans {rom}: {error}"
                 ) from error
+        if (mode == "native" and launcher_is_on and "--prepare" in app_args
+                and env.get("QUIVER_DKB_PROGRESS") == "1"):
+            env["QUIVER_DKB_PLAY_ARGS"] = shlex.join(normal_app_args)
+        else:
+            env.pop("QUIVER_DKB_PLAY_ARGS", None)
         env["LD_LIBRARY_PATH"] = os.pathsep.join(
             path
             for path in (

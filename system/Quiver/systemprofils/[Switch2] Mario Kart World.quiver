@@ -6,6 +6,7 @@ Folder=MarioKartWorld-MkwRecomp
 path=/userdata/system/Quiver/emulator/Apps/MarioKartWorld-MkwRecomp
 executable=mkw-recomp-x86_64.AppImage
 args= --play
+force_if_missing=/userdata/roms/quiver/GAME/Switch2 - Mario Kart World/romfs
 env=
 
 [Config]

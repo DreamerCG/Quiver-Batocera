@@ -14,6 +14,7 @@ from configgen import Command
 from configgen.controller import generate_sdl_game_controller_config
 from configgen.generators.Generator import Generator
 from quiver_cache import clear_game_cache
+from quiver_launcher import force_launcher_if_missing, log_launcher_status
 from quiver_zenity import enable_zenity_compat
 
 if TYPE_CHECKING:
@@ -271,6 +272,9 @@ class QuiverGenerator(Generator):
             "args",
             fallback=parser.get("Game", "args", fallback=""),
         ).strip()
+        launcher_arguments = parser.get(
+            "Launcher", "launcher_args", fallback=""
+        ).strip()
         environment = parser.get("Launcher", "env", fallback="").strip()
         joystick_mouse = _is_enabled(
             parser.get("Launcher", "joystick_mouse", fallback="off")
@@ -311,6 +315,7 @@ class QuiverGenerator(Generator):
 
         try:
             app_args = shlex.split(arguments)
+            launcher_app_args = shlex.split(launcher_arguments)
             launch_parts = shlex.split(launch_command) if launch_command else []
         except ValueError as error:
             raise RuntimeError(
@@ -328,6 +333,8 @@ class QuiverGenerator(Generator):
             raise RuntimeError(
                 f"{name} : dossier de travail introuvable : {workdir}"
             )
+
+        force_launcher = force_launcher_if_missing(parser, workdir)
 
         if not executable_name:
             raise RuntimeError(
@@ -473,14 +480,11 @@ class QuiverGenerator(Generator):
         launcher_quiver = (
             system.config.get("LAUNCHER_QUIVER", "on").strip().lower()
         )
-        launcher_is_on = _is_enabled(launcher_quiver)
-        print(
-            f"[Quiver] LAUNCHER_QUIVER={launcher_quiver!r}, actif={launcher_is_on}",
-            file=sys.stderr,
-            flush=True,
-        )
+        launcher_is_on = _is_enabled(launcher_quiver) or force_launcher
+        log_launcher_status(launcher_quiver, launcher_is_on, force_launcher)
+        normal_app_args = app_args
         if launcher_is_on:
-            app_args = []
+            app_args = launcher_app_args
 
         if hide_mouse:
             try:
@@ -519,6 +523,11 @@ class QuiverGenerator(Generator):
                 raise RuntimeError(
                     f"{name} : champ ENV mal formé dans {rom}: {error}"
                 ) from error
+        if (mode == "native" and launcher_is_on and "--prepare" in app_args
+                and env.get("QUIVER_DKB_PROGRESS") == "1"):
+            env["QUIVER_DKB_PLAY_ARGS"] = shlex.join(normal_app_args)
+        else:
+            env.pop("QUIVER_DKB_PLAY_ARGS", None)
         env["LD_LIBRARY_PATH"] = os.pathsep.join(
             path
             for path in (
